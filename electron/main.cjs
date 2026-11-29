@@ -12,6 +12,7 @@ function openSafeExternalUrl(url) {
 const isDev = !app.isPackaged;
 let mainWindow = null;
 let autoUpdater = null;
+let autoInstallAfterDownload = false;
 
 try {
   ({ autoUpdater } = require('electron-updater'));
@@ -59,8 +60,16 @@ function setupAutoUpdater() {
     emitUpdateStatus({
       state: 'downloaded',
       version: info.version,
-      message: `Đã tải xong v${info.version}. Bấm "Cài đặt & Khởi động lại" để cập nhật.`,
+      message: autoInstallAfterDownload
+        ? `Đã tải xong v${info.version}. Đang tự động cài đặt và khởi động lại...`
+        : `Đã tải xong v${info.version}. Bấm "Cài đặt & Khởi động lại" để cập nhật.`,
     });
+    if (autoInstallAfterDownload) {
+      autoInstallAfterDownload = false;
+      setTimeout(() => {
+        autoUpdater.quitAndInstall(true, true);
+      }, 1000);
+    }
   });
   autoUpdater.on('error', (err) => {
     emitUpdateStatus({
@@ -87,16 +96,18 @@ function setupAutoUpdater() {
   ipcMain.handle('updater:download', async () => {
     if (!autoUpdater || isDev) return { ok: false };
     try {
+      autoInstallAfterDownload = true;
       await autoUpdater.downloadUpdate();
       return { ok: true };
     } catch (err) {
+      autoInstallAfterDownload = false;
       return { ok: false, error: String(err?.message || err) };
     }
   });
 
   ipcMain.handle('updater:install', () => {
     if (!autoUpdater || isDev) return;
-    autoUpdater.quitAndInstall(false, true);
+    autoUpdater.quitAndInstall(true, true);
   });
 }
 

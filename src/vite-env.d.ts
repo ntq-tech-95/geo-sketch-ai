@@ -20,7 +20,13 @@ interface Window {
       headers: Record<string, string>;
       body: string;
     }) => Promise<{ ok: boolean; status: number; text: string }>;
-    checkForUpdates: (feedUrl?: string) => Promise<{ ok: boolean; devMode?: boolean; currentVersion?: string; error?: string }>;
+    checkForUpdates: (feedUrl?: string) => Promise<{
+      ok: boolean;
+      devMode?: boolean;
+      currentVersion?: string;
+      updateInfo?: { version?: string; releaseNotes?: string } | null;
+      error?: string;
+    }>;
     downloadUpdate: () => Promise<{ ok: boolean; error?: string }>;
     installUpdate: () => void;
     onUpdateStatus: (cb: (payload: DesktopUpdateStatusPayload) => void) => () => void;

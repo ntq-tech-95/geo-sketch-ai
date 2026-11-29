@@ -36,12 +36,26 @@ export async function checkForAppUpdate(
   if (isElectron && window.geoSketchDesktop?.checkForUpdates) {
     const res = await window.geoSketchDesktop.checkForUpdates(desktopFeedUrl);
     if (res.ok) {
+      const current = res.currentVersion || CURRENT_APP_VERSION;
+      const info = (res.updateInfo ?? {}) as { version?: string; releaseNotes?: string };
+      const latest = info.version || current;
+      const cmp = compareVersions(latest, current);
+      if (cmp > 0) {
+        return {
+          state: 'available',
+          currentVersion: current,
+          latestVersion: latest,
+          releaseNotes: typeof info.releaseNotes === 'string' ? info.releaseNotes : undefined,
+          isDesktopElectron: true,
+          message: `Đã có phiên bản mới v${latest} từ NTQ TECH!`,
+        };
+      }
       return {
         state: 'up-to-date',
-        currentVersion: res.currentVersion || CURRENT_APP_VERSION,
-        latestVersion: res.currentVersion || CURRENT_APP_VERSION,
+        currentVersion: current,
+        latestVersion: latest,
         isDesktopElectron: true,
-        message: 'Đã gửi yêu cầu kiểm tra cập nhật qua trình cập nhật Desktop.',
+        message: `Bạn đang dùng phiên bản mới nhất (v${current}).`,
       };
     }
   }
