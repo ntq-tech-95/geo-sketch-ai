@@ -78,12 +78,21 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
   const [pendingIds, setPendingIds] = useState<string[]>([]);
   const [pulsePhase, setPulsePhase] = useState(0);
   const [stepProgress, setStepProgress] = useState(1);
+  const [textDraft, setTextDraft] = useState<{
+    screenPos: Vec2;
+    worldPos: Vec2;
+    attachSegment?: { p1: string; p2: string; labelPair: string };
+    editingId?: string;
+    value: string;
+    color: string;
+  } | null>(null);
 
   const dragRef = useRef<{
-    kind: 'pan' | 'point';
+    kind: 'pan' | 'point' | 'text';
     startScreen: Vec2;
     startPan: Vec2;
     pointId?: string;
+    textId?: string;
     moved: boolean;
   } | null>(null);
 
@@ -277,6 +286,14 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
             pointId: hit.id,
             moved: false,
           };
+        } else if (hit.type === 'text') {
+          dragRef.current = {
+            kind: 'text',
+            startScreen: sPos,
+            startPan: { x: view.panX, y: view.panY },
+            textId: hit.id,
+            moved: false,
+          };
         }
       } else {
         onSelectIds(new Set());
@@ -287,6 +304,61 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
           moved: false,
         };
       }
+      return;
+    }
+
+    if (tool === 'text_note') {
+      if (hit && hit.type === 'text') {
+        setTextDraft({
+          screenPos: sPos,
+          worldPos: wPos,
+          editingId: hit.id,
+          value: hit.text,
+          color: hit.style.color || '#fef08a',
+        });
+        return;
+      }
+      if (hit && hit.type === 'line' && hit.def.kind === 'segment') {
+        const segDef = hit.def;
+        const el = evalScene.lines.get(hit.id);
+        const p1Obj = objects.find((o) => o.id === segDef.p1);
+        const p2Obj = objects.find((o) => o.id === segDef.p2);
+        const labelPair = `${p1Obj?.label ?? ''}${p2Obj?.label ?? ''}`;
+        const existing = objects.find(
+          (o) =>
+            o.type === 'text' &&
+            o.attachSegment &&
+            ((o.attachSegment.p1 === segDef.p1 && o.attachSegment.p2 === segDef.p2) ||
+              (o.attachSegment.p1 === segDef.p2 && o.attachSegment.p2 === segDef.p1))
+        );
+        if (existing && existing.type === 'text') {
+          setTextDraft({
+            screenPos: sPos,
+            worldPos: wPos,
+            editingId: existing.id,
+            attachSegment: { p1: segDef.p1, p2: segDef.p2, labelPair },
+            value: existing.text,
+            color: existing.style.color || '#fef08a',
+          });
+          return;
+        }
+        const rawLen = el?.valid && el.end ? dist(el.origin, el.end) : 0;
+        const suggested = rawLen > 0 ? `${rawLen.toFixed(1).replace(/\.0$/, '')} cm` : '';
+        setTextDraft({
+          screenPos: sPos,
+          worldPos: wPos,
+          attachSegment: { p1: segDef.p1, p2: segDef.p2, labelPair },
+          value: suggested,
+          color: '#fef08a',
+        });
+        return;
+      }
+      setTextDraft({
+        screenPos: sPos,
+        worldPos: wPos,
+        value: '',
+        color: '#f8fafc',
+      });
       return;
     }
 
@@ -784,14 +856,90 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
         return o;
       });
       onUpdateObjects(updated, false);
+    } else if (drag.kind === 'text' && drag.textId) {
+      drag.moved = true;
+      const updated = objects.map((o) => {
+        if (o.id !== drag.textId || o.type !== 'text') return o;
+        return { ...o, pos: { x: wPos.x, y: wPos.y }, attachSegment: undefined };
+      });
+      onUpdateObjects(updated, false);
     }
   };
 
   const handleMouseUp = () => {
-    if (dragRef.current?.kind === 'point' && dragRef.current.moved) {
+    if ((dragRef.current?.kind === 'point' || dragRef.current?.kind === 'text') && dragRef.current.moved) {
       onUpdateObjects(objects, true);
     }
     dragRef.current = null;
+  };
+
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    const sPos = getLocalPos(e);
+    const wPos = screenToWorld(sPos, view);
+    const hit = hitTest2D(sPos, objects, evalScene, view, maxVisibleStep);
+    if (hit && hit.type === 'text') {
+      setTextDraft({
+        screenPos: sPos,
+        worldPos: wPos,
+        editingId: hit.id,
+        value: hit.text,
+        color: hit.style.color || '#fef08a',
+      });
+    }
+  };
+
+  const commitTextDraft = () => {
+    if (!textDraft) return;
+    const trimmed = textDraft.value.trim();
+    if (textDraft.editingId) {
+      if (!trimmed) {
+        onUpdateObjects(
+          objects.filter((o) => o.id !== textDraft.editingId),
+          true
+        );
+      } else {
+        onUpdateObjects(
+          objects.map((o) =>
+            o.id === textDraft.editingId && o.type === 'text'
+              ? { ...o, text: trimmed, label: trimmed, style: { ...o.style, color: textDraft.color } }
+              : o
+          ),
+          true
+        );
+      }
+      setTextDraft(null);
+      return;
+    }
+    if (!trimmed) {
+      setTextDraft(null);
+      return;
+    }
+    const id = `txt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const newTextObj: GeoObject2D = {
+      id,
+      type: 'text',
+      label: trimmed,
+      text: trimmed,
+      pos: textDraft.attachSegment ? undefined : textDraft.worldPos,
+      attachSegment: textDraft.attachSegment
+        ? { p1: textDraft.attachSegment.p1, p2: textDraft.attachSegment.p2, offset: 0.42 }
+        : undefined,
+      fontSize: 13,
+      style: { color: textDraft.color, showLabel: true },
+      visible: true,
+      stepIndex: 0,
+    };
+    onAddConstructed([newTextObj], {
+      title: textDraft.attachSegment?.labelPair
+        ? `Ghi độ dài "${trimmed}" lên ${textDraft.attachSegment.labelPair}`
+        : `Thêm ghi chú "${trimmed}"`,
+      explanation: textDraft.attachSegment?.labelPair
+        ? `Gắn ký hiệu độ dài ${trimmed} trên đoạn thẳng ${textDraft.attachSegment.labelPair}.`
+        : `Thêm nhãn chữ "${trimmed}" trên hình vẽ.`,
+      objectIds: [id],
+      toolHint: 'pencil',
+    });
+    setTextDraft(null);
   };
 
   const handleWheel = (e: React.WheelEvent) => {
@@ -829,6 +977,7 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
     angle: `Chọn 3 điểm (đỉnh góc ở giữa) để đo góc — đã chọn ${pendingIds.length}/3`,
     locus: pendingIds.length ? 'Chọn điểm dẫn (điểm chạy trên đường tròn hoặc đường thẳng)' : 'Chọn điểm phụ thuộc cần vẽ quỹ tích',
     equal_mark: 'Nhấp vào đoạn thẳng để đánh dấu/đổi số vạch bằng nhau (1, 2, 3 gạch)',
+    text_note: 'Nhấp vào đoạn thẳng để ghi độ dài (vd: 6 cm, a), hoặc nhấp chỗ trống để viết chữ bất kỳ (nhấp đúp để sửa)',
   };
 
   return (
@@ -842,8 +991,105 @@ export const Canvas2D: React.FC<Canvas2DProps> = ({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onDoubleClick={handleDoubleClick}
         onWheel={handleWheel}
       />
+      {textDraft && (
+        <div
+          className="absolute z-30 w-64 rounded-xl border border-sky-500/60 bg-slate-900/95 p-2.5 shadow-2xl backdrop-blur"
+          style={{
+            left: Math.max(12, Math.min(size.width - 270, textDraft.screenPos.x + 10)),
+            top: Math.max(12, Math.min(size.height - 150, textDraft.screenPos.y + 10)),
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-sky-300">
+            <span>
+              {textDraft.attachSegment?.labelPair
+                ? `Ký hiệu trên cạnh ${textDraft.attachSegment.labelPair}`
+                : textDraft.editingId
+                  ? 'Sửa nhãn / độ dài'
+                  : 'Thêm chữ / ký hiệu trên hình'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setTextDraft(null)}
+              className="text-slate-400 hover:text-white"
+            >
+              ✕
+            </button>
+          </div>
+          <input
+            type="text"
+            autoFocus
+            value={textDraft.value}
+            onChange={(e) => setTextDraft((prev) => (prev ? { ...prev, value: e.target.value } : null))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commitTextDraft();
+              } else if (e.key === 'Escape') {
+                setTextDraft(null);
+              }
+            }}
+            placeholder="VD: 6 cm, a, R = 5, S = 24 cm²..."
+            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white outline-none focus:border-sky-500"
+          />
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {[' cm', '°', '²', '√', '⊥', '//', 'Δ', 'α'].map((sym) => (
+              <button
+                key={sym}
+                type="button"
+                onClick={() =>
+                  setTextDraft((prev) => (prev ? { ...prev, value: `${prev.value}${sym}` } : null))
+                }
+                className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-200 hover:border-sky-500 hover:text-white"
+              >
+                {sym.trim()}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              {['#fef08a', '#38bdf8', '#f8fafc', '#4ade80', '#fb7185'].map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setTextDraft((prev) => (prev ? { ...prev, color: c } : null))}
+                  className={`h-4 w-4 rounded-full border ${
+                    textDraft.color === c ? 'scale-110 border-white ring-1 ring-sky-400' : 'border-slate-600'
+                  }`}
+                  style={{ backgroundColor: c }}
+                />
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5">
+              {textDraft.editingId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUpdateObjects(
+                      objects.filter((o) => o.id !== textDraft.editingId),
+                      true
+                    );
+                    setTextDraft(null);
+                  }}
+                  className="rounded-md border border-rose-500/40 bg-rose-500/15 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/25"
+                >
+                  Xóa
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={commitTextDraft}
+                className="rounded-md bg-sky-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-sky-400"
+              >
+                Lưu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="pointer-events-none absolute top-3 left-3 rounded-lg border border-slate-700/70 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-300 backdrop-blur">
         {toolHintText[tool]}
       </div>

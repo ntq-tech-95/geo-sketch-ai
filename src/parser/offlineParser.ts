@@ -919,6 +919,19 @@ function parse2DProblem(raw: string): ConstructionPlan {
     });
   }
 
+  // Auto-attach explicit segment length labels from problem text (e.g. "AB = 6 cm", "AC = 8cm", "AD = 5 cm")
+  const labeledSegs = new Set<string>();
+  for (const lenM of text.matchAll(/\b([A-Z])([A-Z])\s*=\s*(\d+(?:[.,]\d+)?\s*(?:cm|mm|dm|m|km))\b/g)) {
+    const p1 = lenM[1];
+    const p2 = lenM[2];
+    const val = lenM[3].replace(/\s+/g, ' ').trim();
+    const key = [p1, p2].sort().join('');
+    if (p1 !== p2 && knownPoints.has(p1) && knownPoints.has(p2) && !labeledSegs.has(key)) {
+      labeledSegs.add(key);
+      commands.push({ cmd: 'label2d', onSegment: [p1, p2], text: val });
+    }
+  }
+
   const shortTitle = text.split(/[.\n]/)[0].slice(0, 68) || 'Bài toán Hình học phẳng 2D';
   return compilePlanCommands('2d', shortTitle, raw, commands, 'offline', warnings);
 }

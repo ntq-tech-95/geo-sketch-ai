@@ -680,4 +680,23 @@ c) AF và BE cắt nhau tại O. Tính \\sin AOB`;
     const e4 = applyQuickEditOffline('xóa bước cuối', e3!.commands, '2d');
     expect(e4!.commands.length).toBe(e2!.commands.length);
   });
+
+  it('auto-attaches segment length labels and supports chat commands for custom length & free text', () => {
+    const plan = parseProblemOffline('Cho tam giác ABC vuông tại A, đường cao AH. Biết AB = 6 cm, AC = 8 cm.');
+    const texts = plan.objects2d.filter((o) => o.type === 'text');
+    expect(texts.map((t) => t.text)).toEqual(expect.arrayContaining(['6 cm', '8 cm']));
+
+    const e1 = applyQuickEditOffline('ghi 10 cm lên BC', plan.commands ?? [], '2d');
+    expect(e1).not.toBeNull();
+    const e2 = applyQuickEditOffline('ghi chữ S = 24 cm²', e1!.commands, '2d');
+    expect(e2).not.toBeNull();
+    const rebuilt = rebuildPlanFromQuickEdit('2d', plan.problemText, e2!.commands, e2!.summary);
+    const allTexts = rebuilt.objects2d.filter((o) => o.type === 'text').map((t) => t.text);
+    expect(allTexts).toEqual(expect.arrayContaining(['6 cm', '8 cm', '10 cm', 'S = 24 cm²']));
+
+    const e3 = applyQuickEditOffline('xóa nhãn BC', e2!.commands, '2d');
+    expect(e3).not.toBeNull();
+    const afterDel = rebuildPlanFromQuickEdit('2d', plan.problemText, e3!.commands, e3!.summary);
+    expect(afterDel.objects2d.filter((o) => o.type === 'text').map((t) => t.text)).not.toContain('10 cm');
+  });
 });

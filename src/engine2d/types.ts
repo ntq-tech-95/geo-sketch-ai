@@ -108,6 +108,18 @@ export type GeoObject2D =
       style: Style2D;
       visible: boolean;
       stepIndex: number;
+    }
+  | {
+      id: string;
+      type: 'text';
+      label: string;
+      text: string;
+      pos?: Vec2;
+      attachSegment?: { p1: string; p2: string; offset?: number };
+      fontSize?: number;
+      style: Style2D;
+      visible: boolean;
+      stepIndex: number;
     };
 
 export interface EvaluatedPoint {
@@ -169,4 +181,5 @@ export type Tool2D =
   | 'intersect'
   | 'angle'
   | 'locus'
-  | 'equal_mark';
+  | 'equal_mark'
+  | 'text_note';

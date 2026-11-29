@@ -610,6 +610,8 @@ export function describeCommandVN(c: PlanCommand): string {
       return `Đường ${c.p1}${c.p2}`;
     case 'right_angle2d':
       return `Ký hiệu góc vuông ${c.p1}${c.vertex}${c.p3}`;
+    case 'label2d':
+      return c.onSegment ? `Ký hiệu "${c.text}" trên ${c.onSegment.join('')}` : `Chữ "${c.text}"`;
     case 'pyramid3d':
       return `Hình chóp ${c.apex}.${c.base.join('')}`;
     case 'prism3d':

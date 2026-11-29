@@ -1,6 +1,6 @@
 import { ActiveDrawTarget, easeInOutCubic, renderHandGuide } from './handAnimator';
 import { angleBetweenDeg, distPointToSegment, normalize, perp, scale, sub } from './math';
-import { screenToWorld, worldToScreen } from './solver';
+import { resolveTextWorldPos2D, screenToWorld, worldToScreen } from './solver';
 import { ConstructionStep, GeoObject2D, Scene2DEvaluation, Vec2, ViewTransform2D } from './types';
 
 export interface Render2DOptions {
@@ -568,6 +568,50 @@ export function renderScene2D(
       ctx.fillStyle = isStepFocus ? '#fde68a' : '#f8fafc';
       ctx.fillText(obj.label, pos.lx, pos.ly);
     }
+    ctx.restore();
+  }
+
+  // 6b. Custom length annotations & free text labels
+  for (const obj of visibleObjs) {
+    if (obj.type !== 'text' || !obj.text.trim()) continue;
+    const wp = resolveTextWorldPos2D(obj, evalScene);
+    if (!wp) continue;
+    const sp = worldToScreen(wp, view);
+    const hl = isHighlighted(obj);
+    const isStepFocus = opts.highlightStep !== null && obj.stepIndex === opts.highlightStep;
+    const fontSize = obj.fontSize ?? 13;
+
+    ctx.save();
+    ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+    const lines = obj.text.split('\n');
+    const maxW = Math.max(...lines.map((l) => ctx.measureText(l).width), 16);
+    const lineH = fontSize + 4;
+    const boxW = maxW + 14;
+    const boxH = lines.length * lineH + 8;
+    const bx = sp.x - boxW / 2;
+    const by = sp.y - boxH / 2;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.strokeStyle = isStepFocus
+      ? '#fbbf24'
+      : hl
+        ? '#38bdf8'
+        : obj.attachSegment
+          ? 'rgba(251, 191, 36, 0.55)'
+          : 'rgba(148, 163, 184, 0.55)';
+    ctx.lineWidth = hl || isStepFocus ? 2 : 1.2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = isStepFocus ? '#fde68a' : obj.style.color || '#fef08a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lines.forEach((line, idx) => {
+      const ly = by + 4 + lineH * (idx + 0.5);
+      ctx.fillText(line, sp.x, ly);
+    });
     ctx.restore();
   }
 

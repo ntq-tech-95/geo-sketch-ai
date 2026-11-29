@@ -191,6 +191,15 @@ export type PlanCommand =
       explanation?: string;
     }
   | {
+      cmd: 'label2d';
+      text: string;
+      onSegment?: [string, string];
+      pos?: [number, number];
+      color?: string;
+      stepTitle?: string;
+      explanation?: string;
+    }
+  | {
       cmd: 'pyramid3d';
       apex: string;
       base: string[];

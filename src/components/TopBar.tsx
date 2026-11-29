@@ -138,6 +138,7 @@ const TOOL_GROUPS_2D: ToolGroup[] = [
     items: [
       { id: 'angle', label: 'Đo góc (∠)', desc: 'Hiển thị số đo góc 3 điểm', icon: <span className="text-xs font-bold">∠</span> },
       { id: 'equal_mark', label: 'Ký hiệu bằng nhau (=)', desc: 'Đánh dấu 1-3 vạch bằng nhau', icon: <span className="text-xs font-bold">＝</span> },
+      { id: 'text_note', label: 'Ghi độ dài / Chữ (T)', desc: 'Gắn độ dài lên cạnh hoặc viết chữ bất kỳ trên hình', icon: <span className="text-xs font-extrabold">T</span> },
       { id: 'locus', label: 'Quỹ tích điểm', desc: 'Vẽ quỹ tích khi điểm dẫn chạy', icon: <Spline className="h-4 w-4" /> },
     ],
   },

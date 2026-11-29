@@ -218,6 +218,58 @@ export function applyQuickEditOffline(
     return { commands: cmds, summary: `Đã đặt điểm ${lbl} trên đoạn ${a}${b}.` };
   }
 
+  // 13. Add or update segment length/label: "ghi 6 cm lên AB", "ký hiệu AB = 6 cm", "AB = 6 cm"
+  const segLabelM =
+    rawInstruction.trim().match(/^(?:ghi|thêm|đặt|ký\s+hiệu|ki\s+hieu|nhãn|độ\s+dài)\s+(?:độ\s+dài\s+|nhãn\s+)?(.+?)\s+(?:lên|trên|cho)\s+(?:cạnh\s+|đoạn\s+)?([A-Z])([A-Z])$/i) ||
+    rawInstruction.trim().match(/^(?:ghi|thêm|đặt|ký\s+hiệu|ki\s+hieu|độ\s+dài)?\s*(?:cạnh\s+|đoạn\s+)?([A-Z])([A-Z])\s*=\s*(.+)$/i);
+  if (dimension === '2d' && segLabelM) {
+    const isPrefixForm = /(?:lên|trên|cho)\s+(?:cạnh\s+|đoạn\s+)?[A-Z]{2}$/i.test(rawInstruction.trim());
+    const a = (isPrefixForm ? segLabelM[2] : segLabelM[1]).toUpperCase();
+    const b = (isPrefixForm ? segLabelM[3] : segLabelM[2]).toUpperCase();
+    const labelText = (isPrefixForm ? segLabelM[1] : segLabelM[3]).replace(/^["']|["']$/g, '').trim();
+    if (labelText && a !== b) {
+      const idx = cmds.findIndex(
+        (c) =>
+          c.cmd === 'label2d' &&
+          c.onSegment &&
+          ((c.onSegment[0] === a && c.onSegment[1] === b) || (c.onSegment[0] === b && c.onSegment[1] === a))
+      );
+      if (idx >= 0) {
+        cmds[idx] = { cmd: 'label2d', onSegment: [a, b], text: labelText };
+      } else {
+        cmds.push({ cmd: 'label2d', onSegment: [a, b], text: labelText });
+      }
+      return { commands: cmds, summary: `Đã ghi "${labelText}" lên đoạn ${a}${b}.` };
+    }
+  }
+
+  // 14. Add free text annotation: "ghi chữ Tam giác vuông", "thêm text S = 24 cm²"
+  const freeTextM = rawInstruction.trim().match(/^(?:ghi|viết|thêm)\s+(?:chữ|text|nhãn|ghi\s+chú)\s+(.+)$/i);
+  if (dimension === '2d' && freeTextM) {
+    const labelText = freeTextM[1].replace(/^["']|["']$/g, '').trim();
+    if (labelText) {
+      cmds.push({ cmd: 'label2d', text: labelText, pos: [0, 2.8] });
+      return { commands: cmds, summary: `Đã thêm chữ "${labelText}" lên hình vẽ.` };
+    }
+  }
+
+  // 15. Delete text/length label: "xóa nhãn AB", "xóa chữ 6 cm"
+  const delLabelM = rawInstruction.trim().match(/^(?:xóa|bỏ)\s+(?:nhãn|chữ|text|ghi\s+chú|ký\s+hiệu|độ\s+dài)\s+(.+)$/i);
+  if (dimension === '2d' && delLabelM) {
+    const target = delLabelM[1].trim();
+    const segPair = target.match(/^([A-Z])([A-Z])$/);
+    const filtered = cmds.filter((c) => {
+      if (c.cmd !== 'label2d') return true;
+      if (segPair && c.onSegment) {
+        return !((c.onSegment[0] === segPair[1] && c.onSegment[1] === segPair[2]) || (c.onSegment[0] === segPair[2] && c.onSegment[1] === segPair[1]));
+      }
+      return c.text.toLowerCase() !== target.toLowerCase();
+    });
+    if (filtered.length !== cmds.length) {
+      return { commands: filtered, summary: `Đã xóa nhãn "${target}".` };
+    }
+  }
+
   return null;
 }
 

@@ -108,6 +108,9 @@ function getDependencies(obj: GeoObject2D): string[] {
   if (obj.type === 'locus') {
     return [obj.targetPointId, obj.driverPointId];
   }
+  if (obj.type === 'text') {
+    return obj.attachSegment ? [obj.attachSegment.p1, obj.attachSegment.p2] : [];
+  }
   return [obj.p1, obj.vertex, obj.p3];
 }
 
@@ -511,6 +514,43 @@ export function evaluateScene2D(objects: GeoObject2D[], skipLoci = false): Scene
   return { points, lines, circles, loci };
 }
 
+export function resolveTextWorldPos2D(
+  obj: Extract<GeoObject2D, { type: 'text' }>,
+  evalScene: Scene2DEvaluation
+): Vec2 | null {
+  if (obj.attachSegment) {
+    const a = evalScene.points.get(obj.attachSegment.p1);
+    const b = evalScene.points.get(obj.attachSegment.p2);
+    if (!a?.valid || !b?.valid) return obj.pos ?? null;
+    const mid = { x: (a.pos.x + b.pos.x) / 2, y: (a.pos.y + b.pos.y) / 2 };
+    const dir = normalize(sub(b.pos, a.pos));
+    if (!dir) return mid;
+    let n = perp(dir);
+
+    // Push outward away from centroid of all evaluated points so length labels don't sit inside the shape
+    let cx = 0;
+    let cy = 0;
+    let cnt = 0;
+    for (const ep of evalScene.points.values()) {
+      if (ep.valid) {
+        cx += ep.pos.x;
+        cy += ep.pos.y;
+        cnt++;
+      }
+    }
+    if (cnt >= 3) {
+      const centroid = { x: cx / cnt, y: cy / cnt };
+      const outVec = sub(mid, centroid);
+      if (dot(outVec, n) < 0) {
+        n = { x: -n.x, y: -n.y };
+      }
+    }
+    const offset = obj.attachSegment.offset ?? 0.42;
+    return { x: mid.x + n.x * offset, y: mid.y + n.y * offset };
+  }
+  return obj.pos ?? null;
+}
+
 export function hitTest2D(
   screenPos: Vec2,
   objects: GeoObject2D[],
@@ -538,7 +578,15 @@ export function hitTest2D(
   let bestCurve: { obj: GeoObject2D; d: number } | null = null;
   for (const obj of objects) {
     if (!obj.visible || obj.stepIndex > maxVisibleStep) continue;
-    if (obj.type === 'line') {
+    if (obj.type === 'text') {
+      const tp = resolveTextWorldPos2D(obj, evalScene);
+      if (!tp) continue;
+      const d = dist(worldPos, tp);
+      const textTol = Math.max(tolWorld * 1.8, 0.55);
+      if (d <= textTol && (!bestCurve || d < bestCurve.d)) {
+        bestCurve = { obj, d: d * 0.5 };
+      }
+    } else if (obj.type === 'line') {
       const el = evalScene.lines.get(obj.id);
       if (!el || !el.valid) continue;
       let d = Infinity;

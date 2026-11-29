@@ -981,6 +981,44 @@ export function compilePlanCommands(
           }
           break;
         }
+
+        case 'label2d': {
+          const cleanText = String(cmd.text || '').trim();
+          if (!cleanText) break;
+          let attachSegment: { p1: string; p2: string; offset?: number } | undefined;
+          if (cmd.onSegment) {
+            const id1 = point2dIds.get(cmd.onSegment[0]);
+            const id2 = point2dIds.get(cmd.onSegment[1]);
+            if (!id1 || !id2) break;
+            attachSegment = { p1: id1, p2: id2, offset: 0.44 };
+          }
+          let targetStepIdx = Math.max(0, steps.length - 1);
+          if (cmd.stepTitle) {
+            const created = nextStep(
+              cmd.stepTitle,
+              cmd.explanation ?? `Gắn ký hiệu "${cleanText}" trên hình vẽ.`,
+              'pencil'
+            );
+            targetStepIdx = created.stepIdx;
+          }
+          const txtId = uid('txt2');
+          objects2d.push({
+            id: txtId,
+            type: 'text',
+            label: cleanText,
+            text: cleanText,
+            pos: attachSegment ? undefined : { x: cmd.pos?.[0] ?? 0, y: cmd.pos?.[1] ?? 2.6 },
+            attachSegment,
+            fontSize: 13,
+            style: { color: cmd.color || (attachSegment ? '#fef08a' : '#f8fafc'), showLabel: true },
+            visible: true,
+            stepIndex: targetStepIdx,
+          });
+          if (steps[targetStepIdx]) {
+            steps[targetStepIdx].objectIds.push(txtId);
+          }
+          break;
+        }
       }
     } else {
       // 3D commands
