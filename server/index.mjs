@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createAiFailoverHandler } from './aiFailover.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -20,6 +21,8 @@ for (const envPath of [path.join(__dirname, '..', '.env'), path.join(__dirname, 
     }
   }
 }
+
+const aiFailover = createAiFailoverHandler(process.env);
 
 function loadDb() {
   return JSON.parse(fs.readFileSync(LICENSES_FILE, 'utf8'));
@@ -91,11 +94,12 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://localhost:${PORT}`);
 
   if (req.method === 'GET' && url.pathname === '/api/health') {
+    const aiStatus = aiFailover.getStatus();
     sendJson(res, 200, {
       ok: true,
       vendor: 'NTQ TECH',
       service: 'GeoSketch AI License & AI Proxy',
-      aiProxyConfigured: Boolean(process.env.GEMINI_API_KEY),
+      ...aiStatus,
     });
     return;
   }
@@ -176,30 +180,19 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      const serverKey = process.env.GEMINI_API_KEY;
-      if (!serverKey) {
-        sendJson(res, 503, { error: 'Server chưa cấu hình biến môi trường GEMINI_API_KEY.' });
-        return;
-      }
-
       const body = await readJsonBody(req);
       const model = String(body.model || 'gemini-3.8-flash');
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        model
-      )}:generateContent?key=${encodeURIComponent(serverKey)}`;
-
-      const upstream = await fetch(geminiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body.payload || {}),
+      const result = await aiFailover.handleGeminiRequest({
+        model,
+        payload: body.payload || {},
       });
 
-      const raw = await upstream.text();
-      res.writeHead(upstream.status, {
+      res.writeHead(result.status, {
         'Content-Type': 'application/json; charset=utf-8',
         'Access-Control-Allow-Origin': '*',
+        'X-NTQ-AI-Provider': result.provider || 'gemini',
       });
-      res.end(raw);
+      res.end(result.rawBody);
     } catch (err) {
       sendJson(res, 500, { error: err instanceof Error ? err.message : 'Lỗi AI Proxy' });
     }
@@ -245,5 +238,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`[NTQ TECH] GeoSketch AI License & AI Proxy đang chạy tại http://localhost:${PORT}`);
+  const s = aiFailover.getStatus();
+  console.log(
+    `[NTQ TECH] GeoSketch AI License & AI Proxy đang chạy tại http://localhost:${PORT} (Gemini keys: ${s.geminiKeyCount}, Groq fallback keys: ${s.groqKeyCount})`
+  );
 });
