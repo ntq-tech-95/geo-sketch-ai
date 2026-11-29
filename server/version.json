@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.3",
+  "latestVersion": "1.0.4",
   "publishedAt": "2026-11-29",
-  "releaseNotes": "GeoSketch AI v1.0.3 — NTQ TECH: Thêm công cụ Ghi độ dài / Chữ (T) trực tiếp trên hình vẽ (gắn cạnh hoặc chữ tự do kéo thả, chọn màu & ký hiệu nhanh), tự động hiển thị độ dài từ đề bài (AB = 6 cm, AC = 8 cm), hỗ trợ chat 'ghi 6 cm lên AB' / 'ghi chữ ...', sửa icon macOS 1024x1024.",
+  "releaseNotes": "GeoSketch AI v1.0.4 — NTQ TECH: Sửa lỗi 404 khi tự động tải cập nhật từ GitHub Releases (chuẩn hóa tên file GeoSketch-AI-Setup không dấu cách), đầy đủ công cụ Ghi độ dài / Chữ (T) và hỗ trợ Windows + macOS.",
   "downloadUrlWin": "https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest",
   "downloadUrlMac": "https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest"
 }
