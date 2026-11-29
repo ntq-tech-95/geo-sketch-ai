@@ -121,7 +121,9 @@ export function App() {
     return saved;
   });
   const [proxyUrl, setProxyUrl] = useState(
-    () => localStorage.getItem('geosketch_proxy_url') ?? (import.meta.env.VITE_PROXY_URL || 'http://localhost:8787')
+    () =>
+      localStorage.getItem('geosketch_proxy_url') ??
+      (import.meta.env.VITE_PROXY_URL || 'https://geosketch-ai-proxy.onrender.com')
   );
   const [license, setLicense] = useState<LicenseStatus | null>(() => loadSavedLicense());
 
