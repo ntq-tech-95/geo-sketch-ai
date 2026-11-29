@@ -1,13 +1,21 @@
 services:
   - type: web
-    name: ntqtech-geosketch-license-server
+    name: geosketch-ai-proxy
     runtime: node
     plan: free
-    buildCommand: "node -v"
-    startCommand: "node server/index.mjs"
+    region: singapore
+    # Server sử dụng 100% Node.js built-in (không cần npm install) -> deploy siêu nhanh
+    buildCommand: ""
+    startCommand: node server/index.mjs
     healthCheckPath: /api/health
     envVars:
-      - key: PORT
-        value: 8787
-      - key: GEMINI_API_KEY
+      - key: NODE_VERSION
+        value: 20
+      - key: GEMINI_API_KEYS
         sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: LICENSE_SECRET
+        generateValue: true

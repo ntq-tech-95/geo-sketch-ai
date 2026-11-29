@@ -7,7 +7,15 @@ import { createAiFailoverHandler } from './aiFailover.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
-const LICENSES_FILE = path.join(__dirname, 'licenses.json');
+const HOST = process.env.HOST || '0.0.0.0';
+const DEFAULT_LICENSES_FILE = path.join(__dirname, 'licenses.json');
+const LICENSES_FILE = process.env.LICENSES_FILE || DEFAULT_LICENSES_FILE;
+
+// Ensure custom mounted LICENSES_FILE (e.g. Render Disk) is initialized from default template
+if (LICENSES_FILE !== DEFAULT_LICENSES_FILE && !fs.existsSync(LICENSES_FILE)) {
+  fs.mkdirSync(path.dirname(LICENSES_FILE), { recursive: true });
+  fs.copyFileSync(DEFAULT_LICENSES_FILE, LICENSES_FILE);
+}
 
 // Load optional .env file from project root or server/
 for (const envPath of [path.join(__dirname, '..', '.env'), path.join(__dirname, '.env')]) {
@@ -25,11 +33,23 @@ for (const envPath of [path.join(__dirname, '..', '.env'), path.join(__dirname, 
 const aiFailover = createAiFailoverHandler(process.env);
 
 function loadDb() {
-  return JSON.parse(fs.readFileSync(LICENSES_FILE, 'utf8'));
+  const db = JSON.parse(fs.readFileSync(LICENSES_FILE, 'utf8'));
+  if (process.env.LICENSE_SECRET && process.env.LICENSE_SECRET.trim()) {
+    db.secret = process.env.LICENSE_SECRET.trim();
+  }
+  return db;
 }
 
 function saveDb(db) {
   fs.writeFileSync(LICENSES_FILE, JSON.stringify(db, null, 2), 'utf8');
+}
+
+function isAuthorizedAdmin(req) {
+  const expected = (process.env.ADMIN_TOKEN || '').trim();
+  if (!expected) return false;
+  const provided = (req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (provided.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
 }
 
 function signSessionToken(secret, payload) {
@@ -84,7 +104,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     });
     res.end();
@@ -234,12 +254,85 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (url.pathname === '/api/admin/licenses') {
+    if (!process.env.ADMIN_TOKEN?.trim()) {
+      sendJson(res, 503, { error: 'Server chưa cấu hình ADMIN_TOKEN để quản lý bản quyền từ xa.' });
+      return;
+    }
+    if (!isAuthorizedAdmin(req)) {
+      sendJson(res, 401, { error: 'ADMIN_TOKEN không hợp lệ.' });
+      return;
+    }
+
+    if (req.method === 'GET') {
+      const db = loadDb();
+      sendJson(res, 200, {
+        total: db.keys.length,
+        keys: db.keys.map((k) => ({
+          key: k.key,
+          licensee: k.licensee,
+          tier: k.tier,
+          maxDevices: k.maxDevices,
+          usedDevices: k.devices.length,
+          expiresAt: k.expiresAt,
+        })),
+      });
+      return;
+    }
+
+    if (req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        const licensee = String(body.licensee || 'Khách hàng NTQ TECH').trim();
+        const expiresAt = String(body.expiresAt || '2028-12-31').trim();
+        const maxDevices = Math.max(1, Number(body.maxDevices || 2));
+        const tier = String(body.tier || 'PRO').trim().toUpperCase();
+
+        const db = loadDb();
+        const rawCode = crypto.randomBytes(4).toString('hex').toUpperCase();
+        const sig = crypto
+          .createHmac('sha256', db.secret)
+          .update(`${rawCode}:${expiresAt}`)
+          .digest('hex')
+          .slice(0, 6)
+          .toUpperCase();
+        const key = `NTQ-${rawCode}-${sig}`;
+        const entry = { key, licensee, tier, maxDevices, devices: [], expiresAt };
+        db.keys.push(entry);
+        saveDb(db);
+        sendJson(res, 201, { ok: true, license: entry });
+      } catch (err) {
+        sendJson(res, 400, { error: err instanceof Error ? err.message : 'Lỗi tạo bản quyền' });
+      }
+      return;
+    }
+
+    if (req.method === 'DELETE') {
+      try {
+        const body = await readJsonBody(req);
+        const targetKey = String(body.key || '').trim().toUpperCase();
+        const db = loadDb();
+        const before = db.keys.length;
+        db.keys = db.keys.filter((k) => k.key.toUpperCase() !== targetKey);
+        if (db.keys.length === before) {
+          sendJson(res, 404, { error: 'Không tìm thấy mã bản quyền.' });
+          return;
+        }
+        saveDb(db);
+        sendJson(res, 200, { ok: true, deleted: targetKey });
+      } catch (err) {
+        sendJson(res, 400, { error: err instanceof Error ? err.message : 'Lỗi xóa bản quyền' });
+      }
+      return;
+    }
+  }
+
   sendJson(res, 404, { error: 'Không tìm thấy endpoint' });
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, HOST, () => {
   const s = aiFailover.getStatus();
   console.log(
-    `[NTQ TECH] GeoSketch AI License & AI Proxy đang chạy tại http://localhost:${PORT} (Gemini keys: ${s.geminiKeyCount}, Groq fallback keys: ${s.groqKeyCount})`
+    `[NTQ TECH] GeoSketch AI License & AI Proxy đang chạy tại http://${HOST}:${PORT} (Gemini keys: ${s.geminiKeyCount}, Groq fallback keys: ${s.groqKeyCount})`
   );
 });
