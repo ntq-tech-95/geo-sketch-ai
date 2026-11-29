@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -184,9 +185,10 @@ describe('Server AI Key Rotation & Groq Failover', () => {
     };
 
     const licensesPath = path.join(__dirname, 'licenses.json');
+    const tmpLicensesPath = path.join(os.tmpdir(), `geosketch-test-licenses-${Date.now()}.json`);
     const store = createLicenseStore({
       defaultFile: licensesPath,
-      licensesFile: licensesPath,
+      licensesFile: tmpLicensesPath,
       env: {
         UPSTASH_REDIS_REST_URL: 'https://demo.upstash.io',
         UPSTASH_REDIS_REST_TOKEN: 'tok_123',
