@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.0",
+  "latestVersion": "1.0.1",
   "publishedAt": "2026-11-29",
-  "releaseNotes": "GeoSketch AI v1.0.0 — NTQ TECH: Hình học động 2D & 3D, quét ảnh OCR + AI sửa đề, AI Script Sandbox tự kiểm chứng & tự sửa, Chat sửa nhanh trực tiếp trên hình, chuẩn 30 dạng Toán 6–12, thuyết minh tiếng Việt, xuất Giáo án PDF/PNG/Video.",
-  "downloadUrlWin": "",
-  "downloadUrlMac": ""
+  "releaseNotes": "GeoSketch AI v1.0.1 — NTQ TECH: Tự động cập nhật 1 chạm qua GitHub Releases, kết nối sẵn AI Proxy NTQ TECH (xoay vòng nhiều Gemini key + tự fallback Groq), thêm timeout chống treo khi AI quá tải.",
+  "downloadUrlWin": "https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest",
+  "downloadUrlMac": "https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest"
 }

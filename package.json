@@ -1,6 +1,6 @@
 {
   "name": "geosketch-ai",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "author": "NTQ TECH",
   "description": "GeoSketch AI - Phần mềm vẽ hình học động 2D & 3D, đọc đề từ ảnh/file/văn bản và dựng hình từng bước dạy học — Bản quyền thuộc về NTQ TECH",
@@ -47,6 +47,13 @@
     "productName": "GeoSketch AI",
     "copyright": "Copyright © 2026 NTQ TECH",
     "asar": true,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ntq-tech-95",
+        "repo": "geo-sketch-ai"
+      }
+    ],
     "directories": {
       "output": "release"
     },

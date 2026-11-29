@@ -26,6 +26,8 @@ jobs:
 
   desktop-release:
     needs: test-and-web
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
