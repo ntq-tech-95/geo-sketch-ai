@@ -36,6 +36,7 @@ import {
   Video,
 } from 'lucide-react';
 import { Tool2D } from '../engine2d/types';
+import { DownloadAppModal } from './DownloadAppModal';
 
 interface TopBarProps {
   dimension: '2d' | '3d';
@@ -180,6 +181,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onQuick3DPreset,
 }) => {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [downloadModalOpen, setDownloadModalOpen] = useState(false);
   const stripRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -392,16 +394,15 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
 
           {!window.geoSketchDesktop?.isElectron && (
-            <a
-              href="https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest"
-              target="_blank"
-              rel="noreferrer"
-              title="Tải bản cài đặt Windows (.exe) & macOS (.dmg) chạy nhanh & hỗ trợ tự cập nhật"
+            <button
+              type="button"
+              onClick={() => setDownloadModalOpen(true)}
+              title="Tải bản cài đặt Windows (.exe) & macOS (.dmg) — tự chọn đúng file cho máy bạn"
               className="flex items-center gap-1 rounded-md border border-sky-500/50 bg-sky-500/20 px-2.5 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/30 hover:text-white"
             >
               <Download className="h-3.5 w-3.5 text-sky-300" />
               <span>Tải App</span>
-            </a>
+            </button>
           )}
 
           <button
@@ -525,6 +526,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         )}
       </div>
+      <DownloadAppModal open={downloadModalOpen} onClose={() => setDownloadModalOpen(false)} />
     </header>
   );
 };

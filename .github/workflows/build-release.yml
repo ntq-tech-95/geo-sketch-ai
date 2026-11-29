@@ -57,6 +57,18 @@ jobs:
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          body: |
+            ## Hướng dẫn chọn đúng file cài đặt GeoSketch AI — NTQ TECH
+
+            | Hệ điều hành | File cần tải |
+            | --- | --- |
+            | **Windows 10 / 11 (64-bit)** | `GeoSketch-AI-Setup-*.exe` |
+            | **macOS (Chip Apple M1 / M2 / M3 / M4)** | `GeoSketch-AI-*-arm64.dmg` |
+            | **macOS (Chip Intel đời cũ)** | `GeoSketch-AI-*-x64.dmg` |
+
+            > **Lưu ý:** Bỏ qua các file `.blockmap`, `latest.yml`, `latest-mac.yml` và `Source code` (đây là file kỹ thuật dùng cho tính năng tự động cập nhật trong app).
+            > - **Windows:** Nếu hiện cảnh báo SmartScreen, bấm **More info → Run anyway**.
+            > - **Phiên bản Web dùng ngay (không cần cài):** https://geosketch-ai-proxy.onrender.com
           files: |
             ${{ matrix.artifact }}
             release/latest*.yml
