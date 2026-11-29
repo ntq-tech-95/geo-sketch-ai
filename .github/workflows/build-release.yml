@@ -1,0 +1,61 @@
+name: Build GeoSketch AI (Web + Windows .exe + macOS .dmg)
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  test-and-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run benchmark -- scripts/curriculum-30-problems.txt
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geosketch-web-dist
+          path: dist/
+
+  desktop-release:
+    needs: test-and-web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            cmd: npx electron-builder --win --publish never
+            artifact: release/*.exe
+            name: geosketch-windows-installer
+          - os: macos-latest
+            cmd: npx electron-builder --mac --publish never
+            artifact: release/*.dmg
+            name: geosketch-macos-dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: ${{ matrix.cmd }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.artifact }}
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ matrix.artifact }}
+            release/latest*.yml
+            release/*.blockmap

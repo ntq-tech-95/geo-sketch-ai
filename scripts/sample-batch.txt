@@ -1,0 +1,20 @@
+Bài 1. Cho tam giác ABC nhọn nội tiếp đường tròn (O). Kẻ các đường cao AD, BE, CF cắt nhau tại H. Gọi M là trung điểm của BC. Nối DE, EF.
+---
+Bài 2. Cho đường tròn (O,R) có hai đường kính AB và CD vuông góc với nhau. Một điểm M di động trên cung nhỏ BC (M không trùng với C và B), AM cắt CD tại N. Kẻ CH vuông góc với AM tại H. Gọi giao điểm của DM với AB là I.
+a. Chứng minh tứ giác OACH nội tiếp.
+b. Qua O kẻ đường thẳng vuông góc với OH cắt AM tại E.
+---
+Bài 3. Cho đường tròn (O) và đoạn BC của nó. Điểm A di chuyển trên cung lớn BC sao cho AB < AC. Ba đường cao AD, BL, CF của tam giác ABC cắt nhau tại H.
+---
+Bài 4. Cho hình bình hành ABCD có đường chéo AC lớn hơn đường chéo BD. Kẻ CH ⊥ AD ,CK ⊥ AB.
+a) Chứng minh \Delta CKH \sim \Delta BCA.
+c) Tính diện tích tứ giác AKCH biết \widehat{BAD} = 60^0, AB = 4cm và AD = 5cm.
+---
+Bài 5. Cho tam giác vuông ABC (\widehat{B} = 90^0). Lấy điểm M trên cạnh AC. Kẻ AH ⊥ BM, CK ⊥ BM.
+---
+Bài 6. Cho \Delta ABC (A = 90^0). Từ trung điểm E của cạnh AC kẻ EF ⊥ BC. Nối AF và BE.
+c) AF và BE cắt nhau tại O.
+---
+Bài 7. Cho đoạn thẳng AB. Trên tia đối của tia AB lấy điểm C sao cho AC = AB. Trên đoạn AB lấy điểm M sao cho AM = 2MB.
+---
+Bài 8. Cho hình chóp S.ABCD có đáy ABCD là hình vuông, SA vuông góc với đáy. Gọi M, N lần lượt là trung điểm của SB, SD.

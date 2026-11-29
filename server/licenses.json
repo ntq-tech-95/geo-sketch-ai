@@ -1,0 +1,17 @@
+{
+  "secret": "NTQ-TECH-2026-GEOSKETCH-SECRET-KEY",
+  "keys": [
+    {
+      "key": "NTQ-DEMO-2026-PRO",
+      "licensee": "Giáo viên Demo — NTQ TECH",
+      "tier": "PRO",
+      "maxDevices": 5,
+      "devices": [
+        "NTQ-DEV-2RROLENZ",
+        "NTQ-DEV-1Y1U4LR5",
+        "NTQ-DEV-FN6104FB"
+      ],
+      "expiresAt": "2028-12-31"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+Bài 1. Cho đoạn thẳng AB. Gọi M là trung điểm của AB. Vẽ đường trung trực của AB.
+---
+Bài 2. Cho đoạn thẳng AB. Trên tia đối của tia AB lấy điểm C sao cho AC = AB. Trên đoạn AB lấy điểm M sao cho AM = 2MB.
+---
+Bài 3. Cho tam giác ABC cân tại A, kẻ đường trung tuyến AM. Chứng minh AM vuông góc với BC.
+---
+Bài 4. Cho tam giác ABC đều, kẻ đường cao AH vuông góc với BC và đường phân giác BD.
+---
+Bài 5. Cho tam giác ABC vuông tại A, kẻ đường cao AH vuông góc với BC. Gọi M, N lần lượt là trung điểm của AB, AC. Kẻ HD vuông góc với AB, HE vuông góc với AC. Nối DE.
+---
+Bài 6. Cho tam giác ABC vuông tại B. Lấy điểm M trên cạnh AC. Kẻ AH ⊥ BM, CK ⊥ BM.
+---
+Bài 7. Cho \Delta ABC (A = 90^0). Từ trung điểm E của cạnh AC kẻ EF ⊥ BC. Nối AF và BE.
+c) AF và BE cắt nhau tại O.
+---
+Bài 8. Cho tam giác ABC nhọn, gọi H là hình chiếu vuông góc của A lên BC. Gọi D đối xứng với A qua BC.
+---
+Bài 9. Cho tam giác ABC nhọn, gọi M là trung điểm của BC. Lấy điểm D đối xứng với A qua M. Nối BD, CD.
+---
+Bài 10. Cho tam giác ABC nhọn. Qua trung điểm M của AB kẻ đường thẳng song song với BC cắt AC tại N.
+---
+Bài 11. Cho hình bình hành ABCD có đường chéo AC lớn hơn đường chéo BD. Kẻ CH ⊥ AD ,CK ⊥ AB.
+a) Chứng minh \Delta CKH \sim \Delta BCA.
+c) Tính diện tích tứ giác AKCH biết \widehat{BAD} = 60^0, AB = 4cm và AD = 5cm.
+---
+Bài 12. Cho hình bình hành ABCD có BD lớn hơn AC. Gọi O là giao điểm của AC và BD. Gọi M, N lần lượt là trung điểm của AB, CD.
+---
+Bài 13. Cho hình chữ nhật ABCD. Kẻ BH vuông góc với AC tại H. Gọi M là trung điểm của AH, K là trung điểm của CD. Nối MK.
+---
+Bài 14. Cho hình vuông ABCD. Gọi O là giao điểm của AC và BD. Lấy điểm M trên cạnh BC. Nối AM cắt CD tại E.
+---
+Bài 15. Cho hình thoi ABCD. Gọi O là giao điểm của AC và BD. Kẻ OH vuông góc với AB tại H.
+---
+Bài 16. Cho hình thang vuông ABCD (A = 90°). Gọi M là trung điểm của BC. Kẻ MH vuông góc với AD tại H.
+---
+Bài 17. Cho hình thang cân ABCD. Gọi E, F lần lượt là trung điểm của AD, BC. Nối EF.
+---
+Bài 18. Cho tam giác ABC nhọn nội tiếp đường tròn (O). Kẻ các đường cao AD, BE, CF cắt nhau tại H. Gọi M là trung điểm của BC. Nối DE, EF.
+---
+Bài 19. Cho tam giác ABC nhọn nội tiếp đường tròn (O). Kẻ đường cao AD, tia AD cắt (O) tại E (khác A). Nối BE, CE.
+---
+Bài 20. Cho đường tròn (O) và điểm M nằm ngoài (O). Từ M kẻ hai tiếp tuyến MA, MB tới (O). Nối AB cắt OM tại H.
+---
+Bài 21. Cho nửa đường tròn (O) đường kính AB. Lấy điểm C trên nửa đường tròn (O). Kẻ CH vuông góc với AB tại H.
+---
+Bài 22. Cho đường tròn (O,R) có hai đường kính AB và CD vuông góc với nhau. Một điểm M di động trên cung nhỏ BC (M không trùng với C và B), AM cắt CD tại N. Kẻ CH vuông góc với AM tại H. Gọi giao điểm của DM với AB là I.
+a. Chứng minh tứ giác OACH nội tiếp.
+b. Qua O kẻ đường thẳng vuông góc với OH cắt AM tại E.
+---
+Bài 23. Cho đường tròn (O) và đoạn BC của nó. Điểm A di chuyển trên cung lớn BC sao cho AB < AC. Ba đường cao AD, BL, CF của tam giác ABC cắt nhau tại H.
+---
+Bài 24. Cho đường tròn (O) đường kính AB. Lấy điểm M trên (O). Tiếp tuyến tại M cắt đường thẳng AB tại K.
+---
+Bài 25. Cho tam giác ABC vuông tại A, có đường cao AH. Gọi I là trung điểm của BC, vẽ đường tròn tâm I đi qua A.
+---
+Bài 26. Cho hình chóp S.ABCD có đáy ABCD là hình vuông, SA vuông góc với đáy. Gọi O là giao điểm của AC và BD. Gọi M, N lần lượt là trung điểm của SB, SD.
+---
+Bài 27. Cho hình chóp đều S.ABCD có tâm đáy O. Gọi M là trung điểm của SC. Nối OM và xét mặt phẳng (BDM).
+---
+Bài 28. Cho hình chóp S.ABC có đáy ABC là tam giác đều, SA vuông góc với đáy. Lấy điểm M trên SC sao cho SM = 1/3 SC. Kẻ AH vuông góc với SB.
+---
+Bài 29. Cho hình lăng trụ đứng ABC.A'B'C'. Gọi M là trung điểm của B'C', N là trung điểm của CC'. Xét thiết diện (AMN).
+---
+Bài 30. Cho hình lập phương ABCD.A'B'C'D'. Gọi O là giao điểm của AC và BD. Nối A'O.

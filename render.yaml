@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ntqtech-geosketch-license-server
+    runtime: node
+    plan: free
+    buildCommand: "node -v"
+    startCommand: "node server/index.mjs"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: 8787
+      - key: GEMINI_API_KEY
+        sync: false
