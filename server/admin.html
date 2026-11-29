@@ -135,8 +135,8 @@
           <button class="btn-green" id="btnCreate">+ Tạo Key</button>
         </div>
         <div id="createMsg" class="msg"></div>
-        <div class="note">
-          Lưu ý (Render Free): Key tạo ở đây hoạt động ngay lập tức. Nếu bạn redeploy server trên gói Free, Render sẽ reset file tạm <code>licenses.json</code> — để lưu vĩnh viễn khi bán nhiều, hãy gắn Render Disk (<code>LICENSES_FILE=/var/data/licenses.json</code>) hoặc dùng <code>npm run license:gen</code> rồi push Git.
+        <div id="storageNote" class="note">
+          Lưu ý (Render Free): Key tạo ở đây hoạt động ngay lập tức. Để lưu vĩnh viễn không bị reset khi redeploy, hãy dán <code>UPSTASH_REDIS_REST_URL</code> và <code>UPSTASH_REDIS_REST_TOKEN</code> (miễn phí tại upstash.com) vào tab Environment trên Render.
         </div>
       </div>
 
@@ -202,6 +202,14 @@
             return;
           }
           showMsg(authMsg, true, 'Đã kết nối thành công! Tổng cộng ' + data.total + ' mã bản quyền.');
+          const storageNote = document.getElementById('storageNote');
+          if (data.storage === 'upstash-redis') {
+            storageNote.style.color = '#6ee7b7';
+            storageNote.innerHTML = '✓ Đang dùng <strong>Upstash Redis</strong> — toàn bộ mã bản quyền và thiết bị được lưu vĩnh viễn trên Cloud, không bao giờ bị mất khi redeploy.';
+          } else {
+            storageNote.style.color = '#94a3b8';
+            storageNote.innerHTML = 'Lưu ý (đang lưu file tạm): Để lưu vĩnh viễn miễn phí trên Render Free, hãy thêm <code>UPSTASH_REDIS_REST_URL</code> và <code>UPSTASH_REDIS_REST_TOKEN</code> (tạo tại upstash.com) vào tab Environment trên Render.';
+          }
           totalCount.textContent = data.total;
           tbody.innerHTML = '';
           if (!data.keys || data.keys.length === 0) {

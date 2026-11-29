@@ -4,6 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAiFailoverHandler } from './aiFailover.mjs';
+import { createLicenseStore } from './licenseStore.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -42,12 +43,6 @@ function serveStaticFile(res, filePath) {
   fs.createReadStream(filePath).pipe(res);
 }
 
-// Ensure custom mounted LICENSES_FILE (e.g. Render Disk) is initialized from default template
-if (LICENSES_FILE !== DEFAULT_LICENSES_FILE && !fs.existsSync(LICENSES_FILE)) {
-  fs.mkdirSync(path.dirname(LICENSES_FILE), { recursive: true });
-  fs.copyFileSync(DEFAULT_LICENSES_FILE, LICENSES_FILE);
-}
-
 // Load optional .env file from project root or server/
 for (const envPath of [path.join(__dirname, '..', '.env'), path.join(__dirname, '.env')]) {
   if (fs.existsSync(envPath)) {
@@ -62,17 +57,18 @@ for (const envPath of [path.join(__dirname, '..', '.env'), path.join(__dirname, 
 }
 
 const aiFailover = createAiFailoverHandler(process.env);
+const licenseStore = createLicenseStore({
+  defaultFile: DEFAULT_LICENSES_FILE,
+  licensesFile: LICENSES_FILE,
+  env: process.env,
+});
 
-function loadDb() {
-  const db = JSON.parse(fs.readFileSync(LICENSES_FILE, 'utf8'));
-  if (process.env.LICENSE_SECRET && process.env.LICENSE_SECRET.trim()) {
-    db.secret = process.env.LICENSE_SECRET.trim();
-  }
-  return db;
+async function loadDb() {
+  return licenseStore.loadDb();
 }
 
-function saveDb(db) {
-  fs.writeFileSync(LICENSES_FILE, JSON.stringify(db, null, 2), 'utf8');
+async function saveDb(db) {
+  return licenseStore.saveDb(db);
 }
 
 function isAuthorizedAdmin(req) {
@@ -150,6 +146,7 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       vendor: 'NTQ TECH',
       service: 'GeoSketch AI License & AI Proxy',
+      licenseStorage: licenseStore.getStorageMode(),
       ...aiStatus,
     });
     return;
@@ -178,7 +175,7 @@ const server = http.createServer(async (req, res) => {
       const key = String(body.key || '').trim().toUpperCase();
       const deviceId = String(body.deviceId || 'unknown-device').trim();
 
-      const db = loadDb();
+      const db = await loadDb();
       const entry = db.keys.find((k) => k.key.toUpperCase() === key);
       if (!entry) {
         sendJson(res, 403, { valid: false, error: 'Mã bản quyền NTQ TECH không tồn tại.' });
@@ -197,7 +194,7 @@ const server = http.createServer(async (req, res) => {
           return;
         }
         entry.devices.push(deviceId);
-        saveDb(db);
+        await saveDb(db);
       }
 
       const token = signSessionToken(db.secret, {
@@ -223,7 +220,7 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'POST' && url.pathname === '/api/ai/gemini') {
     try {
-      const db = loadDb();
+      const db = await loadDb();
       const auth = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
       const claims = verifySessionToken(db.secret, auth);
       if (!claims) {
@@ -301,8 +298,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET') {
-      const db = loadDb();
+      const db = await loadDb();
       sendJson(res, 200, {
+        storage: licenseStore.getStorageMode(),
         total: db.keys.length,
         keys: db.keys.map((k) => ({
           key: k.key,
@@ -324,7 +322,7 @@ const server = http.createServer(async (req, res) => {
         const maxDevices = Math.max(1, Number(body.maxDevices || 2));
         const tier = String(body.tier || 'PRO').trim().toUpperCase();
 
-        const db = loadDb();
+        const db = await loadDb();
         const rawCode = crypto.randomBytes(4).toString('hex').toUpperCase();
         const sig = crypto
           .createHmac('sha256', db.secret)
@@ -335,7 +333,7 @@ const server = http.createServer(async (req, res) => {
         const key = `NTQ-${rawCode}-${sig}`;
         const entry = { key, licensee, tier, maxDevices, devices: [], expiresAt };
         db.keys.push(entry);
-        saveDb(db);
+        await saveDb(db);
         sendJson(res, 201, { ok: true, license: entry });
       } catch (err) {
         sendJson(res, 400, { error: err instanceof Error ? err.message : 'Lỗi tạo bản quyền' });
@@ -347,14 +345,14 @@ const server = http.createServer(async (req, res) => {
       try {
         const body = await readJsonBody(req);
         const targetKey = String(body.key || '').trim().toUpperCase();
-        const db = loadDb();
+        const db = await loadDb();
         const before = db.keys.length;
         db.keys = db.keys.filter((k) => k.key.toUpperCase() !== targetKey);
         if (db.keys.length === before) {
           sendJson(res, 404, { error: 'Không tìm thấy mã bản quyền.' });
           return;
         }
-        saveDb(db);
+        await saveDb(db);
         sendJson(res, 200, { ok: true, deleted: targetKey });
       } catch (err) {
         sendJson(res, 400, { error: err instanceof Error ? err.message : 'Lỗi xóa bản quyền' });

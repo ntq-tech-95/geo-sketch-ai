@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   createAiFailoverHandler,
   geminiPayloadToOpenAI,
   parseKeyList,
 } from './aiFailover.mjs';
+import { createLicenseStore } from './licenseStore.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function makeMockResponse(status, bodyObj) {
   const raw = typeof bodyObj === 'string' ? bodyObj : JSON.stringify(bodyObj);
@@ -162,5 +167,51 @@ describe('Server AI Key Rotation & Groq Failover', () => {
     });
     expect(res.status).toBe(400);
     expect(callCount).toBe(1);
+  });
+
+  it('persists and reloads licenses via Upstash Redis REST API when configured', async () => {
+    const storeMem = new Map();
+    const mockFetch = async (_url, init) => {
+      const cmd = JSON.parse(init.body);
+      if (cmd[0] === 'GET') {
+        return { ok: true, status: 200, async json() { return { result: storeMem.get(cmd[1]) ?? null }; } };
+      }
+      if (cmd[0] === 'SET') {
+        storeMem.set(cmd[1], cmd[2]);
+        return { ok: true, status: 200, async json() { return { result: 'OK' }; } };
+      }
+      return { ok: false, status: 400, async text() { return 'bad'; } };
+    };
+
+    const licensesPath = path.join(__dirname, 'licenses.json');
+    const store = createLicenseStore({
+      defaultFile: licensesPath,
+      licensesFile: licensesPath,
+      env: {
+        UPSTASH_REDIS_REST_URL: 'https://demo.upstash.io',
+        UPSTASH_REDIS_REST_TOKEN: 'tok_123',
+        UPSTASH_LICENSES_KEY: 'test:licenses',
+      },
+      fetchImpl: mockFetch,
+    });
+    expect(store.getStorageMode()).toBe('upstash-redis');
+
+    // First load seeds from local licenses.json into Redis
+    const db1 = await store.loadDb();
+    expect(db1.keys.length).toBeGreaterThanOrEqual(1);
+    expect(storeMem.has('test:licenses')).toBe(true);
+
+    // Save a new key and verify it reloads from Redis
+    db1.keys.push({
+      key: 'NTQ-TEST-999999',
+      licensee: 'Thầy Test',
+      tier: 'PRO',
+      maxDevices: 3,
+      devices: [],
+      expiresAt: '2028-12-31',
+    });
+    await store.saveDb(db1);
+    const db2 = await store.loadDb();
+    expect(db2.keys.some((k) => k.key === 'NTQ-TEST-999999')).toBe(true);
   });
 });
