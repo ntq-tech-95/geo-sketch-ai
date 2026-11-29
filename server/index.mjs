@@ -207,11 +207,16 @@ const server = http.createServer(async (req, res) => {
         payload: body.payload || {},
       });
 
-      res.writeHead(result.status, {
+      const respHeaders = {
         'Content-Type': 'application/json; charset=utf-8',
         'Access-Control-Allow-Origin': '*',
+        'Access-Control-Expose-Headers': 'X-NTQ-AI-Provider, X-NTQ-AI-Fallback-Note',
         'X-NTQ-AI-Provider': result.provider || 'gemini',
-      });
+      };
+      if (result.fallbackNote) {
+        respHeaders['X-NTQ-AI-Fallback-Note'] = result.fallbackNote;
+      }
+      res.writeHead(result.status, respHeaders);
       res.end(result.rawBody);
     } catch (err) {
       sendJson(res, 500, { error: err instanceof Error ? err.message : 'Lỗi AI Proxy' });

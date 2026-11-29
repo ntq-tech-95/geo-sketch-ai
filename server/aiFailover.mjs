@@ -204,19 +204,28 @@ export function createAiFailoverHandler(env = process.env, fetchImpl = fetch) {
     };
   }
 
+  const geminiTimeoutMs = Number(env.AI_UPSTREAM_TIMEOUT_MS || 15_000);
+
+  function withTimeoutSignal(ms) {
+    return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(ms)
+      : undefined;
+  }
+
   async function tryGroqFallback(payload, now) {
-    if (groqPool.size === 0) return null;
+    if (groqPool.size === 0) return { ok: false, reason: 'no_groq_key' };
 
     const converted = geminiPayloadToOpenAI(payload, {
       textModel: groqTextModel,
       visionModel: groqVisionModel,
     });
     if (converted.unsupportedReason) {
-      return null;
+      return { ok: false, reason: `unsupported_${converted.unsupportedReason}` };
     }
 
     const { ready, cooling } = groqPool.getCandidates(now);
     const candidates = ready.length > 0 ? ready : cooling.slice(0, 1);
+    let lastReason = 'groq_failed';
 
     for (const item of candidates) {
       try {
@@ -227,6 +236,7 @@ export function createAiFailoverHandler(env = process.env, fetchImpl = fetch) {
             Authorization: `Bearer ${item.key}`,
           },
           body: JSON.stringify(converted.body),
+          signal: withTimeoutSignal(geminiTimeoutMs),
         });
         const raw = await res.text();
         if (res.ok) {
@@ -238,22 +248,29 @@ export function createAiFailoverHandler(env = process.env, fetchImpl = fetch) {
             keyIndex: item.index,
           });
           return {
-            status: 200,
-            rawBody: JSON.stringify(geminiShape),
-            provider: 'groq-fallback',
-            modelUsed: converted.body.model,
+            ok: true,
+            result: {
+              status: 200,
+              rawBody: JSON.stringify(geminiShape),
+              provider: 'groq-fallback',
+              modelUsed: converted.body.model,
+            },
           };
         }
+        lastReason = `groq_http_${res.status}`;
+        console.warn(`[NTQ AI Failover] Groq key #${item.index} lỗi HTTP ${res.status}: ${raw.slice(0, 180)}`);
         if (isRetriableKeyError(res.status)) {
           groqPool.markCooldown(item.key, res.status, raw, now);
           continue;
         }
-        return null;
-      } catch {
+        return { ok: false, reason: lastReason };
+      } catch (err) {
+        lastReason = `groq_err_${err instanceof Error ? err.name : 'network'}`;
+        console.warn(`[NTQ AI Failover] Groq key #${item.index} lỗi kết nối:`, err instanceof Error ? err.message : err);
         groqPool.markCooldown(item.key, 0, 'network error', now);
       }
     }
-    return null;
+    return { ok: false, reason: lastReason };
   }
 
   async function handleGeminiRequest({ model, payload = {}, now = Date.now() }) {
@@ -288,6 +305,7 @@ export function createAiFailoverHandler(env = process.env, fetchImpl = fetch) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
+            signal: withTimeoutSignal(geminiTimeoutMs),
           });
           const raw = await upstream.text();
           if (upstream.ok) {
@@ -329,11 +347,13 @@ export function createAiFailoverHandler(env = process.env, fetchImpl = fetch) {
       }
     }
 
+    let fallbackNote = '';
     if (shouldTryGroq && groqPool.size > 0) {
-      const groqResult = await tryGroqFallback(payload, now);
-      if (groqResult) {
-        return groqResult;
+      const groqAttempt = await tryGroqFallback(payload, now);
+      if (groqAttempt.ok && groqAttempt.result) {
+        return groqAttempt.result;
       }
+      fallbackNote = groqAttempt.reason || 'groq_failed';
     }
 
     return {
@@ -341,6 +361,7 @@ export function createAiFailoverHandler(env = process.env, fetchImpl = fetch) {
       rawBody: lastRawBody,
       provider: 'gemini',
       modelUsed: model,
+      fallbackNote,
     };
   }
 
