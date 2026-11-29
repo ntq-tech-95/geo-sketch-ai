@@ -204,12 +204,60 @@ export function createAiFailoverHandler(env = process.env, fetchImpl = fetch) {
     };
   }
 
+  const groqTextModels = Array.from(
+    new Set([
+      groqTextModel,
+      'llama-3.1-8b-instant',
+      'qwen/qwen3.8-27b',
+      'openai/gpt-oss-120b',
+      'llama-3.3-70b-versatile',
+    ])
+  );
+  const groqVisionModels = Array.from(
+    new Set([
+      groqVisionModel,
+      'qwen/qwen3.8-27b',
+      'meta-llama/llama-4-scout-17b-16e-instruct',
+    ])
+  );
+  const deadGroqModels = new Set();
+  let discoveredGroqModel = null;
   const geminiTimeoutMs = Number(env.AI_UPSTREAM_TIMEOUT_MS || 15_000);
 
   function withTimeoutSignal(ms) {
     return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
       ? AbortSignal.timeout(ms)
       : undefined;
+  }
+
+  async function discoverLiveGroqModel(apiKey) {
+    if (discoveredGroqModel && !deadGroqModels.has(discoveredGroqModel)) {
+      return discoveredGroqModel;
+    }
+    try {
+      const res = await fetchImpl(`${groqBaseUrl}/models`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${apiKey}` },
+        signal: withTimeoutSignal(8_000),
+      });
+      if (!res.ok) return null;
+      const json = JSON.parse(await res.text());
+      const ids = (Array.isArray(json?.data) ? json.data : [])
+        .map((m) => String(m?.id || ''))
+        .filter(
+          (id) =>
+            id &&
+            !deadGroqModels.has(id) &&
+            !/whisper|tts|guard|safeguard|embed|orpheus|playai|prompt-guard|compound/i.test(id)
+        );
+      // Prefer llama / qwen / gpt-oss chat models
+      const preferred =
+        ids.find((id) => /llama-3\.3|llama-3\.1|qwen|gpt-oss/i.test(id)) || ids[0] || null;
+      if (preferred) discoveredGroqModel = preferred;
+      return preferred;
+    } catch {
+      return null;
+    }
   }
 
   async function tryGroqFallback(payload, now) {
@@ -227,47 +275,75 @@ export function createAiFailoverHandler(env = process.env, fetchImpl = fetch) {
     const candidates = ready.length > 0 ? ready : cooling.slice(0, 1);
     let lastReason = 'groq_failed';
 
+    const baseModels = converted.hasImage ? groqVisionModels : groqTextModels;
+
     for (const item of candidates) {
-      try {
-        const res = await fetchImpl(`${groqBaseUrl}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${item.key}`,
-          },
-          body: JSON.stringify(converted.body),
-          signal: withTimeoutSignal(geminiTimeoutMs),
-        });
-        const raw = await res.text();
-        if (res.ok) {
-          groqPool.markSuccess(item.key);
-          const parsed = JSON.parse(raw);
-          const geminiShape = openAIResponseToGemini(parsed, {
-            provider: 'groq-fallback',
-            model: converted.body.model,
-            keyIndex: item.index,
-          });
-          return {
-            ok: true,
-            result: {
-              status: 200,
-              rawBody: JSON.stringify(geminiShape),
-              provider: 'groq-fallback',
-              modelUsed: converted.body.model,
+      const modelsToTry = baseModels.filter((m) => !deadGroqModels.has(m));
+      if (discoveredGroqModel && !modelsToTry.includes(discoveredGroqModel) && !deadGroqModels.has(discoveredGroqModel)) {
+        modelsToTry.unshift(discoveredGroqModel);
+      }
+
+      let triedDiscovery = false;
+      for (let mi = 0; mi < modelsToTry.length; mi++) {
+        const currentModel = modelsToTry[mi];
+        try {
+          const res = await fetchImpl(`${groqBaseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${item.key}`,
             },
-          };
+            body: JSON.stringify({ ...converted.body, model: currentModel }),
+            signal: withTimeoutSignal(geminiTimeoutMs),
+          });
+          const raw = await res.text();
+          if (res.ok) {
+            groqPool.markSuccess(item.key);
+            const parsed = JSON.parse(raw);
+            const geminiShape = openAIResponseToGemini(parsed, {
+              provider: 'groq-fallback',
+              model: currentModel,
+              keyIndex: item.index,
+            });
+            return {
+              ok: true,
+              result: {
+                status: 200,
+                rawBody: JSON.stringify(geminiShape),
+                provider: 'groq-fallback',
+                modelUsed: currentModel,
+              },
+            };
+          }
+          lastReason = `groq_http_${res.status}`;
+          console.warn(
+            `[NTQ AI Failover] Groq key #${item.index} model=${currentModel} lỗi HTTP ${res.status}: ${raw.slice(0, 180)}`
+          );
+          if (res.status === 404 || (res.status === 400 && /model.*decommissioned|model.*not found/i.test(raw))) {
+            deadGroqModels.add(currentModel);
+            if (mi === modelsToTry.length - 1 && !triedDiscovery) {
+              triedDiscovery = true;
+              const live = await discoverLiveGroqModel(item.key);
+              if (live && !modelsToTry.includes(live)) {
+                modelsToTry.push(live);
+              }
+            }
+            continue;
+          }
+          if (isRetriableKeyError(res.status)) {
+            groqPool.markCooldown(item.key, res.status, raw, now);
+            break; // try next Groq key
+          }
+          return { ok: false, reason: lastReason };
+        } catch (err) {
+          lastReason = `groq_err_${err instanceof Error ? err.name : 'network'}`;
+          console.warn(
+            `[NTQ AI Failover] Groq key #${item.index} lỗi kết nối:`,
+            err instanceof Error ? err.message : err
+          );
+          groqPool.markCooldown(item.key, 0, 'network error', now);
+          break;
         }
-        lastReason = `groq_http_${res.status}`;
-        console.warn(`[NTQ AI Failover] Groq key #${item.index} lỗi HTTP ${res.status}: ${raw.slice(0, 180)}`);
-        if (isRetriableKeyError(res.status)) {
-          groqPool.markCooldown(item.key, res.status, raw, now);
-          continue;
-        }
-        return { ok: false, reason: lastReason };
-      } catch (err) {
-        lastReason = `groq_err_${err instanceof Error ? err.name : 'network'}`;
-        console.warn(`[NTQ AI Failover] Groq key #${item.index} lỗi kết nối:`, err instanceof Error ? err.message : err);
-        groqPool.markCooldown(item.key, 0, 'network error', now);
       }
     }
     return { ok: false, reason: lastReason };
