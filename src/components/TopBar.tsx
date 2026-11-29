@@ -391,6 +391,19 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span>{presentMode ? 'Thoát trình chiếu' : 'Giảng dạy'}</span>
           </button>
 
+          {!window.geoSketchDesktop?.isElectron && (
+            <a
+              href="https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+              title="Tải bản cài đặt Windows (.exe) & macOS (.dmg) chạy nhanh & hỗ trợ tự cập nhật"
+              className="flex items-center gap-1 rounded-md border border-sky-500/50 bg-sky-500/20 px-2.5 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/30 hover:text-white"
+            >
+              <Download className="h-3.5 w-3.5 text-sky-300" />
+              <span>Tải App</span>
+            </a>
+          )}
+
           <button
             onClick={onOpenUpdater}
             title="Kiểm tra và cập nhật phần mềm tự động"

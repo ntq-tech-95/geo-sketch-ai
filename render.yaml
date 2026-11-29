@@ -4,8 +4,8 @@ services:
     runtime: node
     plan: free
     region: singapore
-    # Server sử dụng 100% Node.js built-in (không cần npm install) -> deploy siêu nhanh
-    buildCommand: ""
+    # Build giao diện Web App (dist/) để phục vụ luôn tại https://geosketch-ai-proxy.onrender.com
+    buildCommand: npm ci && npm run build
     startCommand: node server/index.mjs
     healthCheckPath: /api/health
     envVars:

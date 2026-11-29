@@ -10,6 +10,37 @@ const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const DEFAULT_LICENSES_FILE = path.join(__dirname, 'licenses.json');
 const LICENSES_FILE = process.env.LICENSES_FILE || DEFAULT_LICENSES_FILE;
+const DIST_DIR = path.join(__dirname, '..', 'dist');
+const ADMIN_HTML_FILE = path.join(__dirname, 'admin.html');
+
+const STATIC_MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.wasm': 'application/wasm',
+};
+
+function serveStaticFile(res, filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = STATIC_MIME[ext] || 'application/octet-stream';
+  const cacheControl = filePath.includes(`${path.sep}assets${path.sep}`)
+    ? 'public, max-age=31536000, immutable'
+    : 'no-cache';
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Cache-Control': cacheControl,
+  });
+  fs.createReadStream(filePath).pipe(res);
+}
 
 // Ensure custom mounted LICENSES_FILE (e.g. Render Disk) is initialized from default template
 if (LICENSES_FILE !== DEFAULT_LICENSES_FILE && !fs.existsSync(LICENSES_FILE)) {
@@ -328,6 +359,29 @@ const server = http.createServer(async (req, res) => {
       } catch (err) {
         sendJson(res, 400, { error: err instanceof Error ? err.message : 'Lỗi xóa bản quyền' });
       }
+      return;
+    }
+  }
+
+  // Web Admin License Management Page (/admin)
+  if (req.method === 'GET' && (url.pathname === '/admin' || url.pathname === '/admin/')) {
+    if (fs.existsSync(ADMIN_HTML_FILE)) {
+      serveStaticFile(res, ADMIN_HTML_FILE);
+      return;
+    }
+  }
+
+  // Serve built GeoSketch AI Web App from ../dist for non-API routes
+  if (req.method === 'GET' && !url.pathname.startsWith('/api/') && fs.existsSync(DIST_DIR)) {
+    const relPath = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+    const candidate = path.resolve(DIST_DIR, relPath || 'index.html');
+    if (candidate.startsWith(DIST_DIR) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+      serveStaticFile(res, candidate);
+      return;
+    }
+    const indexHtml = path.join(DIST_DIR, 'index.html');
+    if (fs.existsSync(indexHtml)) {
+      serveStaticFile(res, indexHtml);
       return;
     }
   }

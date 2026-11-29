@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản trị Bản quyền — GeoSketch AI (NTQ TECH)</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        background: #020617;
+        color: #e2e8f0;
+        min-height: 100vh;
+        padding: 24px 16px;
+      }
+      .wrap { max-width: 920px; margin: 0 auto; }
+      .header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      h1 { margin: 0; font-size: 20px; color: #f8fafc; }
+      .badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(56, 189, 248, 0.15);
+        color: #38bdf8;
+        border: 1px solid rgba(56, 189, 248, 0.35);
+      }
+      .card {
+        background: #0f172a;
+        border: 1px solid #1e293b;
+        border-radius: 14px;
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+      .field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 150px; }
+      label { font-size: 12px; color: #94a3b8; font-weight: 600; }
+      input, select {
+        background: #020617;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 9px 11px;
+        font-size: 13px;
+        outline: none;
+      }
+      input:focus, select:focus { border-color: #38bdf8; }
+      button {
+        border: 0;
+        border-radius: 8px;
+        padding: 9px 14px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-primary { background: #38bdf8; color: #020617; }
+      .btn-primary:hover { background: #7dd3fc; }
+      .btn-green { background: #10b981; color: #022c22; }
+      .btn-green:hover { background: #34d399; }
+      .btn-ghost { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+      .btn-ghost:hover { background: #334155; }
+      .btn-danger { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); padding: 5px 9px; font-size: 12px; }
+      .btn-danger:hover { background: rgba(244, 63, 94, 0.28); }
+      .btn-copy { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); padding: 5px 9px; font-size: 12px; }
+      .msg { margin-top: 10px; font-size: 13px; padding: 9px 12px; border-radius: 8px; display: none; }
+      .msg.ok { display: block; background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+      .msg.err { display: block; background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+      table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+      th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #1e293b; }
+      th { color: #94a3b8; font-size: 12px; font-weight: 600; }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: #020617;
+        padding: 3px 7px;
+        border-radius: 6px;
+        color: #fde68a;
+        border: 1px solid #334155;
+      }
+      .note { font-size: 12px; color: #94a3b8; line-height: 1.5; margin-top: 8px; }
+      a.back { color: #38bdf8; text-decoration: none; font-size: 13px; font-weight: 600; }
+      a.back:hover { text-decoration: underline; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="header">
+        <div>
+          <h1>Quản trị Bản quyền GeoSketch AI <span class="badge">NTQ TECH</span></h1>
+        </div>
+        <a class="back" href="/">← Quay lại GeoSketch AI Web</a>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="field">
+            <label for="token">ADMIN_TOKEN (lấy trong tab Environment trên Render)</label>
+            <input id="token" type="password" placeholder="Dán ADMIN_TOKEN tại đây..." />
+          </div>
+          <button class="btn-primary" id="btnLoad">Kết nối &amp; Tải danh sách</button>
+        </div>
+        <div id="authMsg" class="msg"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; margin-bottom:12px; color:#f8fafc;">Cấp mã bản quyền mới</div>
+        <div class="row">
+          <div class="field" style="flex:2;">
+            <label for="licensee">Tên người dùng / Trường học</label>
+            <input id="licensee" type="text" placeholder="VD: Thầy Nguyễn Văn A" />
+          </div>
+          <div class="field">
+            <label for="expiresAt">Hạn sử dụng</label>
+            <input id="expiresAt" type="date" value="2027-12-31" />
+          </div>
+          <div class="field" style="max-width:120px;">
+            <label for="maxDevices">Số thiết bị</label>
+            <input id="maxDevices" type="number" min="1" max="50" value="3" />
+          </div>
+          <div class="field" style="max-width:110px;">
+            <label for="tier">Gói</label>
+            <select id="tier">
+              <option value="PRO">PRO</option>
+              <option value="SCHOOL">SCHOOL</option>
+            </select>
+          </div>
+          <button class="btn-green" id="btnCreate">+ Tạo Key</button>
+        </div>
+        <div id="createMsg" class="msg"></div>
+        <div class="note">
+          Lưu ý (Render Free): Key tạo ở đây hoạt động ngay lập tức. Nếu bạn redeploy server trên gói Free, Render sẽ reset file tạm <code>licenses.json</code> — để lưu vĩnh viễn khi bán nhiều, hãy gắn Render Disk (<code>LICENSES_FILE=/var/data/licenses.json</code>) hoặc dùng <code>npm run license:gen</code> rồi push Git.
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="font-weight:700; color:#f8fafc;">Danh sách mã bản quyền (<span id="totalCount">0</span>)</div>
+          <button class="btn-ghost" id="btnRefresh">Làm mới</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã bản quyền</th>
+                <th>Chủ sở hữu</th>
+                <th>Gói</th>
+                <th>Thiết bị</th>
+                <th>Hạn dùng</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">
+              <tr><td colspan="6" style="color:#64748b;">Nhập ADMIN_TOKEN rồi bấm "Kết nối &amp; Tải danh sách".</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tokenInput = document.getElementById('token');
+      const authMsg = document.getElementById('authMsg');
+      const createMsg = document.getElementById('createMsg');
+      const tbody = document.getElementById('tbody');
+      const totalCount = document.getElementById('totalCount');
+
+      const savedToken = sessionStorage.getItem('ntq_admin_token');
+      if (savedToken) tokenInput.value = savedToken;
+
+      function showMsg(el, ok, text) {
+        el.className = 'msg ' + (ok ? 'ok' : 'err');
+        el.textContent = text;
+      }
+
+      function getToken() {
+        const t = tokenInput.value.trim();
+        if (t) sessionStorage.setItem('ntq_admin_token', t);
+        return t;
+      }
+
+      async function loadLicenses() {
+        const t = getToken();
+        if (!t) {
+          showMsg(authMsg, false, 'Vui lòng nhập ADMIN_TOKEN.');
+          return;
+        }
+        try {
+          const res = await fetch('/api/admin/licenses', {
+            headers: { Authorization: 'Bearer ' + t },
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showMsg(authMsg, false, data.error || 'Lỗi xác thực (' + res.status + ')');
+            return;
+          }
+          showMsg(authMsg, true, 'Đã kết nối thành công! Tổng cộng ' + data.total + ' mã bản quyền.');
+          totalCount.textContent = data.total;
+          tbody.innerHTML = '';
+          if (!data.keys || data.keys.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Chưa có mã bản quyền nào.</td></tr>';
+            return;
+          }
+          for (const k of data.keys) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><code>${k.key}</code></td>
+              <td>${k.licensee || ''}</td>
+              <td><span class="badge">${k.tier || 'PRO'}</span></td>
+              <td>${k.usedDevices ?? 0} / ${k.maxDevices ?? 2}</td>
+              <td>${k.expiresAt || ''}</td>
+              <td style="display:flex; gap:6px;">
+                <button class="btn-copy" data-copy="${k.key}">Copy</button>
+                <button class="btn-danger" data-del="${k.key}">Xóa</button>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          }
+        } catch (err) {
+          showMsg(authMsg, false, 'Lỗi kết nối: ' + err.message);
+        }
+      }
+
+      document.getElementById('btnLoad').addEventListener('click', loadLicenses);
+      document.getElementById('btnRefresh').addEventListener('click', loadLicenses);
+
+      document.getElementById('btnCreate').addEventListener('click', async () => {
+        const t = getToken();
+        if (!t) {
+          showMsg(createMsg, false, 'Hãy nhập ADMIN_TOKEN ở khung trên trước.');
+          return;
+        }
+        const licensee = document.getElementById('licensee').value.trim() || 'Khách hàng NTQ TECH';
+        const expiresAt = document.getElementById('expiresAt').value || '2027-12-31';
+        const maxDevices = Number(document.getElementById('maxDevices').value || 3);
+        const tier = document.getElementById('tier').value || 'PRO';
+        try {
+          const res = await fetch('/api/admin/licenses', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: 'Bearer ' + t,
+            },
+            body: JSON.stringify({ licensee, expiresAt, maxDevices, tier }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showMsg(createMsg, false, data.error || 'Lỗi tạo key');
+            return;
+          }
+          showMsg(createMsg, true, 'Đã tạo key mới: ' + data.license.key + ' (đã copy vào bộ nhớ tạm nếu trình duyệt cho phép)');
+          try { await navigator.clipboard.writeText(data.license.key); } catch {}
+          document.getElementById('licensee').value = '';
+          loadLicenses();
+        } catch (err) {
+          showMsg(createMsg, false, 'Lỗi kết nối: ' + err.message);
+        }
+      });
+
+      tbody.addEventListener('click', async (e) => {
+        const copyKey = e.target.getAttribute('data-copy');
+        if (copyKey) {
+          try {
+            await navigator.clipboard.writeText(copyKey);
+            e.target.textContent = 'Đã copy!';
+            setTimeout(() => (e.target.textContent = 'Copy'), 1200);
+          } catch {}
+          return;
+        }
+        const delKey = e.target.getAttribute('data-del');
+        if (delKey) {
+          if (!confirm('Xác nhận thu hồi/xóa mã ' + delKey + '?')) return;
+          const t = getToken();
+          const res = await fetch('/api/admin/licenses', {
+            method: 'DELETE',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: 'Bearer ' + t,
+            },
+            body: JSON.stringify({ key: delKey }),
+          });
+          if (res.ok) loadLicenses();
+        }
+      });
+
+      if (savedToken) loadLicenses();
+    </script>
+  </body>
+</html>
