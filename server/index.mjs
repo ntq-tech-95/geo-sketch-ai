@@ -131,7 +131,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     });
     res.end();
@@ -337,6 +337,43 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 201, { ok: true, license: entry });
       } catch (err) {
         sendJson(res, 400, { error: err instanceof Error ? err.message : 'Lỗi tạo bản quyền' });
+      }
+      return;
+    }
+
+    if (req.method === 'PATCH') {
+      try {
+        const body = await readJsonBody(req);
+        const targetKey = String(body.key || '').trim().toUpperCase();
+        const db = await loadDb();
+        const entry = db.keys.find((k) => k.key.toUpperCase() === targetKey);
+        if (!entry) {
+          sendJson(res, 404, { error: 'Không tìm thấy mã bản quyền.' });
+          return;
+        }
+        if (body.action === 'reset_devices') {
+          entry.devices = [];
+        }
+        if (typeof body.expiresAt === 'string' && body.expiresAt.trim()) {
+          entry.expiresAt = body.expiresAt.trim();
+        }
+        if (body.maxDevices !== undefined) {
+          entry.maxDevices = Math.max(1, Number(body.maxDevices) || entry.maxDevices || 2);
+        }
+        await saveDb(db);
+        sendJson(res, 200, {
+          ok: true,
+          license: {
+            key: entry.key,
+            licensee: entry.licensee,
+            tier: entry.tier,
+            maxDevices: entry.maxDevices,
+            usedDevices: entry.devices.length,
+            expiresAt: entry.expiresAt,
+          },
+        });
+      } catch (err) {
+        sendJson(res, 400, { error: err instanceof Error ? err.message : 'Lỗi cập nhật bản quyền' });
       }
       return;
     }

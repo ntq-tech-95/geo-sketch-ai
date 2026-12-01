@@ -71,6 +71,8 @@
       .btn-danger { background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); padding: 5px 9px; font-size: 12px; }
       .btn-danger:hover { background: rgba(244, 63, 94, 0.28); }
       .btn-copy { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); padding: 5px 9px; font-size: 12px; }
+      .btn-warn { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); padding: 5px 9px; font-size: 12px; }
+      .btn-warn:hover { background: rgba(245, 158, 11, 0.28); }
       .msg { margin-top: 10px; font-size: 13px; padding: 9px 12px; border-radius: 8px; display: none; }
       .msg.ok { display: block; background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
       .msg.err { display: block; background: rgba(244, 63, 94, 0.15); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
@@ -224,8 +226,9 @@
               <td><span class="badge">${k.tier || 'PRO'}</span></td>
               <td>${k.usedDevices ?? 0} / ${k.maxDevices ?? 2}</td>
               <td>${k.expiresAt || ''}</td>
-              <td style="display:flex; gap:6px;">
+              <td style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button class="btn-copy" data-copy="${k.key}">Copy</button>
+                <button class="btn-warn" data-reset="${k.key}">Reset máy</button>
                 <button class="btn-danger" data-del="${k.key}">Xóa</button>
               </td>
             `;
@@ -280,6 +283,24 @@
             e.target.textContent = 'Đã copy!';
             setTimeout(() => (e.target.textContent = 'Copy'), 1200);
           } catch {}
+          return;
+        }
+        const resetKey = e.target.getAttribute('data-reset');
+        if (resetKey) {
+          if (!confirm('Xác nhận xóa danh sách thiết bị đã kích hoạt của mã ' + resetKey + ' về 0?')) return;
+          const t = getToken();
+          const res = await fetch('/api/admin/licenses', {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: 'Bearer ' + t,
+            },
+            body: JSON.stringify({ key: resetKey, action: 'reset_devices' }),
+          });
+          if (res.ok) {
+            showMsg(authMsg, true, 'Đã reset thiết bị về 0 cho mã ' + resetKey + '.');
+            loadLicenses();
+          }
           return;
         }
         const delKey = e.target.getAttribute('data-del');
