@@ -68,7 +68,7 @@ jobs:
 
             > **Lưu ý:** Bỏ qua các file `.blockmap`, `latest.yml`, `latest-mac.yml` và `Source code` (đây là file kỹ thuật dùng cho tính năng tự động cập nhật trong app).
             > - **Windows:** Nếu hiện cảnh báo SmartScreen, bấm **More info → Run anyway**.
-            > - **Phiên bản Web dùng ngay (không cần cài):** https://geosketch-ai-proxy.onrender.com
+            > - **Phiên bản Web dùng ngay (không cần cài):** https://ntq-tech-95.github.io/geo-sketch-ai/
           files: |
             ${{ matrix.artifact }}
             release/latest*.yml
