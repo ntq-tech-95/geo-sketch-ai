@@ -14,6 +14,11 @@ import { generateOfflineProofHints } from './parser/proofHints';
 import { SAMPLE_PROBLEMS } from './parser/samples';
 import { applyQuickEditOffline, rebuildPlanFromQuickEdit } from './parser/planEditor';
 import { runGeometryScript } from './parser/scriptSolver';
+import {
+  buildFewShotPromptBlock,
+  findExactVerifiedMatch,
+  VerifiedGeometryTemplate,
+} from './parser/templateLibrary';
 import { compareVersions } from './security/updaterClient';
 
 describe('2D & 3D Geometry Engines and Offline Vietnamese Parser', () => {
@@ -698,5 +703,44 @@ c) AF và BE cắt nhau tại O. Tính \\sin AOB`;
     expect(e3).not.toBeNull();
     const afterDel = rebuildPlanFromQuickEdit('2d', plan.problemText, e3!.commands, e3!.summary);
     expect(afterDel.objects2d.filter((o) => o.type === 'text').map((t) => t.text)).not.toContain('10 cm');
+  });
+
+  it('matches exact verified templates in 0ms and builds Few-Shot RAG context for similar problems', () => {
+    const library: VerifiedGeometryTemplate[] = [
+      {
+        id: 't1',
+        title: 'Tam giác vuông đường cao AH',
+        problemText: 'Cho tam giác ABC vuông tại A, đường cao AH. Biết AB = 6 cm, AC = 8 cm.',
+        dimension: '2d',
+        commands: [
+          { cmd: 'triangle2d', labels: ['A', 'B', 'C'], variant: 'right_at_first' },
+          { cmd: 'altitude2d', from: 'A', to: ['B', 'C'], foot: 'H' },
+        ],
+      },
+      {
+        id: 't2',
+        title: 'Hai tiếp tuyến đường tròn',
+        problemText: 'Cho đường tròn (O) và điểm M ngoài đường tròn. Kẻ hai tiếp tuyến MA, MB tới (O).',
+        dimension: '2d',
+        commands: [
+          { cmd: 'circle2d', center: 'O', radius: 3.2 },
+          { cmd: 'tangent2d', from: 'M', circleCenter: 'O', touchPoints: ['A', 'B'] },
+        ],
+      },
+    ];
+
+    // Exact match ignoring punctuation/whitespace
+    const exact = findExactVerifiedMatch(
+      'Cho tam giác ABC vuông tại A, đường cao AH. Biết AB = 6 cm, AC = 8 cm!',
+      library
+    );
+    expect(exact?.id).toBe('t1');
+
+    // Similar problem (new variant) -> not exact, but produces Few-Shot RAG context with t2
+    const newTangentProblem = 'Cho đường tròn (O) và điểm P ngoài đường tròn. Kẻ hai tiếp tuyến PC, PD tới (O) và cát tuyến PEF.';
+    expect(findExactVerifiedMatch(newTangentProblem, library)).toBeNull();
+    const fewShot = buildFewShotPromptBlock(newTangentProblem, library, 2);
+    expect(fewShot).toContain('Ví dụ chuẩn #1');
+    expect(fewShot).toContain('tangent2d');
   });
 });

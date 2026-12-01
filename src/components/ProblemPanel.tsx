@@ -28,6 +28,7 @@ import { AIProviderId } from '../parser/aiProvider';
 import { checkPracticeConstruction, PracticeGradeResult } from '../parser/practiceChecker';
 import { generateOfflineProofHints, generateProofWithGemini } from '../parser/proofHints';
 import { SAMPLE_PROBLEMS, SampleProblem } from '../parser/samples';
+import { VerifiedGeometryTemplate } from '../parser/templateLibrary';
 import { ConstructionPlan, PlanCommand } from '../parser/types';
 import { MathRichText } from './MathRichText';
 import { StepEditorPanel } from './StepEditorPanel';
@@ -73,6 +74,10 @@ interface ProblemPanelProps {
   proxyUrl: string;
   licenseToken?: string;
   onOpenSettings: () => void;
+  verifiedTemplates: VerifiedGeometryTemplate[];
+  onSaveVerifiedTemplate: () => Promise<string>;
+  onLoadVerifiedTemplate: (tpl: VerifiedGeometryTemplate) => void;
+  onDeleteLocalTemplate: (id: string) => void;
 }
 
 const GRADES: Array<'all' | 6 | 7 | 8 | 9 | 10 | 11 | 12> = ['all', 6, 7, 8, 9, 10, 11, 12];
@@ -118,6 +123,10 @@ export const ProblemPanel: React.FC<ProblemPanelProps> = ({
   proxyUrl,
   licenseToken,
   onOpenSettings,
+  verifiedTemplates,
+  onSaveVerifiedTemplate,
+  onLoadVerifiedTemplate,
+  onDeleteLocalTemplate,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [activeTab, setActiveTab] = useState<'problem' | 'objects' | 'proof'>('problem');
@@ -131,6 +140,18 @@ export const ProblemPanel: React.FC<ProblemPanelProps> = ({
   const [gradeResult, setGradeResult] = useState<PracticeGradeResult | null>(null);
   const [quickEditInput, setQuickEditInput] = useState('');
   const [quickEditStatus, setQuickEditStatus] = useState<string | null>(null);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [showSavedTemplates, setShowSavedTemplates] = useState(false);
+
+  const handleSaveTemplateClick = async () => {
+    setSavingTemplate(true);
+    try {
+      const msg = await onSaveVerifiedTemplate();
+      setQuickEditStatus(msg);
+    } finally {
+      setSavingTemplate(false);
+    }
+  };
 
   const handleSubmitQuickEdit = async (overrideCmd?: string) => {
     const cmdText = (overrideCmd ?? quickEditInput).trim();
@@ -519,6 +540,15 @@ export const ProblemPanel: React.FC<ProblemPanelProps> = ({
               <div className="flex gap-1">
                 <button
                   type="button"
+                  onClick={() => void handleSaveTemplateClick()}
+                  disabled={savingTemplate || planCommands.length === 0 || problemText.trim().length < 8}
+                  title="Lưu hình vẽ chuẩn này vào Kho Tư Liệu (tự động giúp app vẽ đúng hơn cho các bài sau)"
+                  className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-40"
+                >
+                  {savingTemplate ? 'Đang lưu...' : '✓ Lưu mẫu chuẩn'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => void handleSubmitQuickEdit('xóa bước cuối')}
                   disabled={isLoadingAI || planCommands.length === 0}
                   className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-semibold text-slate-300 hover:bg-slate-700 disabled:opacity-40"
@@ -592,6 +622,65 @@ export const ProblemPanel: React.FC<ProblemPanelProps> = ({
             onTranslateWithAI={onTranslateToDslAI}
             isLoadingAI={isLoadingAI}
           />
+
+          {/* Verified Self-Improving Template Library */}
+          {verifiedTemplates.length > 0 && (
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/15 p-2.5">
+              <button
+                type="button"
+                onClick={() => setShowSavedTemplates((v) => !v)}
+                className="flex w-full items-center justify-between text-left text-[11px] font-bold uppercase tracking-wider text-emerald-300"
+              >
+                <span>Kho tư liệu chuẩn đã lưu ({verifiedTemplates.length})</span>
+                <span className="text-[10px] font-normal text-emerald-400">
+                  {showSavedTemplates ? 'Thu gọn ▲' : 'Mở rộng ▼'}
+                </span>
+              </button>
+              {showSavedTemplates && (
+                <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto pr-0.5">
+                  {verifiedTemplates.map((tpl) => (
+                    <div
+                      key={tpl.id}
+                      className="flex items-start justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/80 p-2 hover:border-emerald-500/40"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onLoadVerifiedTemplate(tpl)}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <div className="truncate text-[11px] font-semibold text-slate-100">{tpl.title}</div>
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[9px] text-slate-400">
+                          <span className="rounded bg-slate-800 px-1 py-0.2 font-mono text-sky-300">
+                            {tpl.dimension.toUpperCase()}
+                          </span>
+                          <span
+                            className={`rounded px-1 py-0.2 font-semibold ${
+                              tpl.scope === 'cloud'
+                                ? 'bg-emerald-500/15 text-emerald-300'
+                                : 'bg-slate-800 text-slate-300'
+                            }`}
+                          >
+                            {tpl.scope === 'cloud' ? 'Cloud chung' : 'Máy cá nhân'}
+                          </span>
+                          {tpl.author && <span className="truncate">• {tpl.author}</span>}
+                        </div>
+                      </button>
+                      {tpl.scope !== 'cloud' && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteLocalTemplate(tpl.id)}
+                          title="Xóa khỏi máy cá nhân"
+                          className="shrink-0 rounded p-1 text-slate-500 hover:bg-rose-500/15 hover:text-rose-300"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Curriculum Sample Library 6-12 */}
           <div className="mt-1">

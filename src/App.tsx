@@ -30,6 +30,17 @@ import { parseProblemOffline } from './parser/offlineParser';
 import { compilePlanCommands } from './parser/planBuilder';
 import { applyQuickEditOffline, rebuildPlanFromQuickEdit } from './parser/planEditor';
 import { SAMPLE_PROBLEMS, SampleProblem } from './parser/samples';
+import {
+  buildFewShotPromptBlock,
+  deleteLocalVerifiedTemplate,
+  fetchSharedTemplates,
+  findExactVerifiedMatch,
+  loadLocalVerifiedTemplates,
+  mergeVerifiedTemplates,
+  saveLocalVerifiedTemplate,
+  uploadSharedTemplate,
+  VerifiedGeometryTemplate,
+} from './parser/templateLibrary';
 import { ConstructionPlan, PlanCommand } from './parser/types';
 import { APP_AUTHOR, exportCanvasWithWatermark } from './security/antiTamper';
 import { LicenseStatus, loadSavedLicense } from './security/licenseClient';
@@ -131,6 +142,26 @@ export function App() {
   const [updateChecking, setUpdateChecking] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<UpdateCheckResult | null>(null);
   const [updateFeedUrl, setUpdateFeedUrl] = useState(() => localStorage.getItem('geosketch_update_feed') ?? '');
+
+  // Self-improving verified geometry templates (local + shared Upstash cloud)
+  const [localTemplates, setLocalTemplates] = useState<VerifiedGeometryTemplate[]>(() =>
+    loadLocalVerifiedTemplates()
+  );
+  const [cloudTemplates, setCloudTemplates] = useState<VerifiedGeometryTemplate[]>([]);
+  const verifiedTemplates = useMemo(
+    () => mergeVerifiedTemplates(localTemplates, cloudTemplates),
+    [localTemplates, cloudTemplates]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchSharedTemplates(proxyUrl).then((list) => {
+      if (!cancelled && list.length > 0) setCloudTemplates(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [proxyUrl]);
 
   const canvas2dRef = useRef<HTMLCanvasElement | null>(null);
   const canvas3dRef = useRef<HTMLCanvasElement | null>(null);
@@ -265,6 +296,22 @@ export function App() {
   const handleRunOffline = async (overrideText?: string) => {
     setAiError(null);
     const sourceText = typeof overrideText === 'string' ? overrideText : problemText;
+
+    // 0. Exact / near-identical match from Self-Improving Verified Template Library (0ms, 100% accurate!)
+    const exactTpl = findExactVerifiedMatch(sourceText, verifiedTemplates);
+    if (exactTpl && exactTpl.commands.length > 0) {
+      const tplPlan = compilePlanCommands(
+        exactTpl.dimension,
+        exactTpl.title,
+        sourceText,
+        exactTpl.commands,
+        'manual',
+        []
+      );
+      applyPlan(tplPlan, true);
+      return;
+    }
+
     const offlinePlan = parseProblemOffline(sourceText);
     const issues = collectPlanIssues(offlinePlan, sourceText);
 
@@ -274,10 +321,11 @@ export function App() {
       return;
     }
 
-    // Escalate to AI DSL + Mathematical Assertion Verify-and-Repair when AI-first is selected or Offline missed any point/relation
+    // Escalate to AI DSL + Mathematical Assertion Verify-and-Repair with Few-Shot RAG from verified library
     if (hasAnyAI && sourceText.trim()) {
       setIsLoadingAI(true);
       try {
+        const fewShotContext = buildFewShotPromptBlock(sourceText, verifiedTemplates, 2);
         const { plan } = await translateProblemToDslWithAI({
           provider: aiProvider,
           baseUrl: aiBaseUrl,
@@ -286,6 +334,7 @@ export function App() {
           proxyUrl,
           licenseToken: license?.token,
           problemText: sourceText,
+          fewShotContext,
         });
         applyPlan(plan, true);
         return;
@@ -390,6 +439,7 @@ export function App() {
     setIsLoadingAI(true);
     setAiError(null);
     try {
+      const fewShotContext = buildFewShotPromptBlock(problemText, verifiedTemplates, 2);
       const { plan, dslText } = await translateProblemToDslWithAI({
         provider: aiProvider,
         baseUrl: aiBaseUrl,
@@ -398,6 +448,7 @@ export function App() {
         proxyUrl,
         licenseToken: license?.token,
         problemText,
+        fewShotContext,
       });
       applyPlan(plan, true);
       return { dslText };
@@ -407,6 +458,44 @@ export function App() {
     } finally {
       setIsLoadingAI(false);
     }
+  };
+
+  const handleSaveVerifiedTemplate = async (): Promise<string> => {
+    const cleanProblem = problemText.trim();
+    if (cleanProblem.length < 8 || planCommands.length === 0) {
+      return 'Cần có đề bài và ít nhất 1 bước dựng hình trước khi lưu mẫu chuẩn.';
+    }
+    const title = cleanProblem.split(/[.\n]/)[0].slice(0, 72) || 'Mẫu hình học chuẩn';
+    const entry = {
+      title,
+      problemText: cleanProblem,
+      dimension,
+      commands: planCommands,
+      author: license?.licensee || 'Máy cá nhân',
+    };
+    const nextLocal = saveLocalVerifiedTemplate(entry);
+    setLocalTemplates(nextLocal);
+
+    if (license?.token && proxyUrl.trim()) {
+      const syncRes = await uploadSharedTemplate(proxyUrl, license.token, entry);
+      if (syncRes.ok) {
+        const refreshed = await fetchSharedTemplates(proxyUrl);
+        if (refreshed.length > 0) setCloudTemplates(refreshed);
+        return `Đã lưu vào máy & đồng bộ lên Kho Tư Liệu chung (${syncRes.total ?? refreshed.length} bài)!`;
+      }
+      return `Đã lưu vào máy cá nhân (chưa đồng bộ được Cloud: ${syncRes.error || 'lỗi mạng'}).`;
+    }
+    return 'Đã lưu vào Kho Tư Liệu trên máy! (Kích hoạt bản quyền NTQ TECH để đồng bộ kho chung.)';
+  };
+
+  const handleLoadVerifiedTemplate = (tpl: VerifiedGeometryTemplate) => {
+    setProblemText(tpl.problemText);
+    const plan = compilePlanCommands(tpl.dimension, tpl.title, tpl.problemText, tpl.commands, 'manual', []);
+    applyPlan(plan, true);
+  };
+
+  const handleDeleteLocalTemplate = (id: string) => {
+    setLocalTemplates(deleteLocalVerifiedTemplate(id));
   };
 
   const handleQuickEditFigure = async (instruction: string): Promise<string | null> => {
@@ -785,6 +874,10 @@ export function App() {
             proxyUrl={proxyUrl}
             licenseToken={license?.token}
             onOpenSettings={() => setSettingsOpen(true)}
+            verifiedTemplates={verifiedTemplates}
+            onSaveVerifiedTemplate={handleSaveVerifiedTemplate}
+            onLoadVerifiedTemplate={handleLoadVerifiedTemplate}
+            onDeleteLocalTemplate={handleDeleteLocalTemplate}
           />
         )}
 

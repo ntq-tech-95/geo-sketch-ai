@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.5",
+  "latestVersion": "1.0.6",
   "publishedAt": "2026-12-01",
-  "releaseNotes": "GeoSketch AI v1.0.5 — NTQ TECH: Gỡ mã bản quyền demo điền sẵn trong Cài đặt, bổ sung hộp thoại Tải App thông minh theo hệ điều hành và tính năng Reset thiết bị + lưu trữ vĩnh viễn Upstash Redis trên /admin.",
+  "releaseNotes": "GeoSketch AI v1.0.6 — NTQ TECH: Thêm Kho Tư Liệu Tự Học ('✓ Lưu mẫu chuẩn') đồng bộ Upstash Redis dùng chung cho tất cả tài khoản bản quyền & Admin; khớp 0ms các bài đã lưu và tự nạp ví dụ mẫu chuẩn (Few-Shot RAG) giúp AI vẽ ngày càng chính xác.",
   "downloadUrlWin": "https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest",
   "downloadUrlMac": "https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest"
 }

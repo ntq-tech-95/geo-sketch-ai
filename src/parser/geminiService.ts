@@ -133,6 +133,7 @@ export interface GeminiParseInput {
   proxyUrl?: string;
   licenseToken?: string;
   problemText?: string;
+  fewShotContext?: string;
   attachment?: {
     base64Data: string;
     mimeType: string;
@@ -607,6 +608,9 @@ export async function translateProblemToDslWithAI(input: GeminiParseInput): Prom
   }
 
   const callModel = async (systemPrompt: string, userPrompt: string): Promise<string> => {
+    const augmentedUserPrompt = input.fewShotContext
+      ? `${userPrompt}${input.fewShotContext}`
+      : userPrompt;
     if (provider !== 'gemini') {
       return callOpenAICompatible({
         baseUrl: input.baseUrl || '',
@@ -614,7 +618,7 @@ export async function translateProblemToDslWithAI(input: GeminiParseInput): Prom
         proxyUrl: input.proxyUrl,
         model: textModel,
         systemPrompt,
-        userText: userPrompt,
+        userText: augmentedUserPrompt,
         temperature: 0.1,
         jsonMode: false,
       });
@@ -626,7 +630,7 @@ export async function translateProblemToDslWithAI(input: GeminiParseInput): Prom
       model: baseModel,
       fallbackModels: ['gemini-4-argon', 'gemini-4-carbon'],
       payload: {
-        contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
+        contents: [{ role: 'user', parts: [{ text: `${systemPrompt}\n\n${augmentedUserPrompt}` }] }],
         generationConfig: { temperature: 0.1 },
       },
     })) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAiFailoverHandler } from './aiFailover.mjs';
 import { createLicenseStore } from './licenseStore.mjs';
+import { createTemplateStore } from './templateStore.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -60,6 +61,10 @@ const aiFailover = createAiFailoverHandler(process.env);
 const licenseStore = createLicenseStore({
   defaultFile: DEFAULT_LICENSES_FILE,
   licensesFile: LICENSES_FILE,
+  env: process.env,
+});
+const templateStore = createTemplateStore({
+  templatesFile: path.join(__dirname, 'templates.json'),
   env: process.env,
 });
 
@@ -393,6 +398,74 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 200, { ok: true, deleted: targetKey });
       } catch (err) {
         sendJson(res, 400, { error: err instanceof Error ? err.message : 'Lỗi xóa bản quyền' });
+      }
+      return;
+    }
+  }
+
+  // Shared Verified Geometry Templates (Self-Improving RAG Library)
+  if (url.pathname === '/api/templates') {
+    if (req.method === 'GET') {
+      try {
+        const templates = await templateStore.listTemplates();
+        sendJson(res, 200, { ok: true, total: templates.length, templates });
+      } catch (err) {
+        sendJson(res, 500, { error: err instanceof Error ? err.message : 'Lỗi đọc kho tư liệu' });
+      }
+      return;
+    }
+
+    if (req.method === 'POST') {
+      try {
+        const isAdmin = isAuthorizedAdmin(req);
+        let author = 'Admin NTQ TECH';
+        if (!isAdmin) {
+          const db = await loadDb();
+          const auth = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+          const claims = verifySessionToken(db.secret, auth);
+          if (!claims) {
+            sendJson(res, 401, { error: 'Cần kích hoạt bản quyền NTQ TECH hoặc quyền Admin để lưu mẫu vào kho chung.' });
+            return;
+          }
+          author = String(claims.licensee || 'Thành viên PRO');
+        }
+
+        const body = await readJsonBody(req);
+        const problemText = String(body.problemText || '').trim();
+        const commands = Array.isArray(body.commands) ? body.commands : [];
+        if (problemText.length < 8 || commands.length === 0) {
+          sendJson(res, 400, { error: 'Cần có đầy đủ đề bài và ít nhất 1 bước dựng hình hợp lệ.' });
+          return;
+        }
+        const saved = await templateStore.upsertTemplate({
+          title: body.title,
+          problemText,
+          dimension: body.dimension === '3d' ? '3d' : '2d',
+          commands,
+          author,
+        });
+        sendJson(res, 201, { ok: true, ...saved });
+      } catch (err) {
+        sendJson(res, 400, { error: err instanceof Error ? err.message : 'Lỗi lưu mẫu tư liệu' });
+      }
+      return;
+    }
+
+    if (req.method === 'DELETE') {
+      if (!isAuthorizedAdmin(req)) {
+        sendJson(res, 401, { error: 'Chỉ Admin mới có quyền xóa mẫu khỏi kho chung.' });
+        return;
+      }
+      try {
+        const body = await readJsonBody(req);
+        const deleted = await templateStore.deleteTemplate(String(body.id || ''));
+        if (!deleted) {
+          sendJson(res, 404, { error: 'Không tìm thấy mẫu cần xóa.' });
+          return;
+        }
+        sendJson(res, 200, { ok: true });
+      } catch (err) {
+        sendJson(res, 400, { error: err instanceof Error ? err.message : 'Lỗi xóa mẫu' });
       }
       return;
     }
