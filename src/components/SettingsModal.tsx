@@ -39,7 +39,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [keysMap, setKeysMap] = useState<Partial<Record<AIProviderId, string>>>(keysByProvider);
   const [modelVal, setModelVal] = useState(model || AI_PROVIDER_PRESETS[provider].defaultModel);
   const [serverUrlVal, setServerUrlVal] = useState(proxyUrl || 'https://geosketch-ai-proxy.onrender.com');
-  const [licenseInput, setLicenseInput] = useState(license?.key || 'NTQ-DEMO-2026-PRO');
+  const [licenseInput, setLicenseInput] = useState(license?.key || '');
   const [activating, setActivating] = useState(false);
   const [licMsg, setLicMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
@@ -53,7 +53,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setKeysMap(keysByProvider);
     setModelVal(model || AI_PROVIDER_PRESETS[provider].defaultModel);
     setServerUrlVal(proxyUrl || 'https://geosketch-ai-proxy.onrender.com');
-    setLicenseInput(license?.key || 'NTQ-DEMO-2026-PRO');
+    setLicenseInput(license?.key || '');
   }, [open, provider, baseUrl, keysByProvider, model, proxyUrl, license?.key]);
 
   const openExternalLink = (url: string) => {
