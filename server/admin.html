@@ -138,7 +138,7 @@
         </div>
         <div id="createMsg" class="msg"></div>
         <div id="storageNote" class="note">
-          Lưu ý (Render Free): Key tạo ở đây hoạt động ngay lập tức. Để lưu vĩnh viễn không bị reset khi redeploy, hãy dán <code>UPSTASH_REDIS_REST_URL</code> và <code>UPSTASH_REDIS_REST_TOKEN</code> (miễn phí tại upstash.com) vào tab Environment trên Render.
+          Đang kiểm tra trạng thái lưu trữ máy chủ...
         </div>
       </div>
 
@@ -318,6 +318,24 @@
           if (res.ok) loadLicenses();
         }
       });
+
+      function renderStorageStatus(mode) {
+        const storageNote = document.getElementById('storageNote');
+        if (mode === 'upstash-redis') {
+          storageNote.style.color = '#6ee7b7';
+          storageNote.innerHTML = '✓ Đang dùng <strong>Upstash Redis</strong> — toàn bộ mã bản quyền và thiết bị được lưu vĩnh viễn trên Cloud, không bao giờ bị mất khi redeploy.';
+        } else {
+          storageNote.style.color = '#94a3b8';
+          storageNote.innerHTML = 'Lưu ý (đang lưu file tạm): Để lưu vĩnh viễn miễn phí trên Render Free, hãy thêm <code>UPSTASH_REDIS_REST_URL</code> và <code>UPSTASH_REDIS_REST_TOKEN</code> (tạo tại upstash.com) vào tab Environment trên Render.';
+        }
+      }
+
+      fetch('/api/health')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((h) => {
+          if (h && h.licenseStorage) renderStorageStatus(h.licenseStorage);
+        })
+        .catch(() => {});
 
       if (savedToken) loadLicenses();
     </script>
