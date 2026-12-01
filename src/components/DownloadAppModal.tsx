@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, ExternalLink, Laptop, Monitor, ShieldCheck, X } from 'lucide-react';
 import { CURRENT_APP_VERSION } from '../security/updaterClient';
 
@@ -72,13 +73,13 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ open, onClos
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/80 p-4 backdrop-blur-sm"
       onMouseDown={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-slate-700/80 bg-slate-900 p-6 shadow-2xl"
+        className="my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-900 p-5 shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
@@ -221,6 +222,7 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ open, onClos
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
