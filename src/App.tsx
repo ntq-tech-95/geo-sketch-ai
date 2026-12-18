@@ -131,11 +131,15 @@ export function App() {
     }
     return saved;
   });
-  const [proxyUrl, setProxyUrl] = useState(
-    () =>
-      localStorage.getItem('geosketch_proxy_url') ??
-      (import.meta.env.VITE_PROXY_URL || 'https://geosketch-ai-proxy.onrender.com')
-  );
+  const [proxyUrl, setProxyUrl] = useState(() => {
+    const defaultCloudflare = import.meta.env.VITE_PROXY_URL || 'https://geosketch-ai.babebay1000.workers.dev';
+    const saved = localStorage.getItem('geosketch_proxy_url');
+    if (!saved || /geosketch-ai-proxy\.onrender\.com/i.test(saved)) {
+      localStorage.setItem('geosketch_proxy_url', defaultCloudflare);
+      return defaultCloudflare;
+    }
+    return saved;
+  });
   const [license, setLicense] = useState<LicenseStatus | null>(() => loadSavedLicense());
 
   const [updateModalOpen, setUpdateModalOpen] = useState(false);

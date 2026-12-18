@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.0.6",
-  "publishedAt": "2026-12-01",
-  "releaseNotes": "GeoSketch AI v1.0.6 — NTQ TECH: Thêm Kho Tư Liệu Tự Học ('✓ Lưu mẫu chuẩn') đồng bộ Upstash Redis dùng chung cho tất cả tài khoản bản quyền & Admin; khớp 0ms các bài đã lưu và tự nạp ví dụ mẫu chuẩn (Few-Shot RAG) giúp AI vẽ ngày càng chính xác.",
+  "latestVersion": "1.0.7",
+  "publishedAt": "2026-12-18",
+  "releaseNotes": "GeoSketch AI v1.0.7 — NTQ TECH: Chuyển hệ thống AI Proxy & Quản trị bản quyền sang Cloudflare Workers (100.000 lượt/ngày, không ngủ đông, không giới hạn 750 giờ) và tự động đồng bộ máy người dùng sang máy chủ mới.",
   "downloadUrlWin": "https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest",
   "downloadUrlMac": "https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest"
 }

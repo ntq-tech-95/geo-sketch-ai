@@ -17,10 +17,10 @@ const WEB_APP_URL = 'https://ntq-tech-95.github.io/geo-sketch-ai/';
 const VERSION_INFO = {
   vendor: 'NTQ TECH',
   product: 'GeoSketch AI',
-  latestVersion: '1.0.6',
-  publishedAt: '2026-12-01',
+  latestVersion: '1.0.7',
+  publishedAt: '2026-12-18',
   releaseNotes:
-    'GeoSketch AI v1.0.6 — NTQ TECH: Kho Tư Liệu Tự Học đồng bộ Upstash Redis, ký hiệu độ dài & chữ (T), xoay vòng nhiều Gemini key + tự fallback Groq trên Cloudflare Workers.',
+    'GeoSketch AI v1.0.7 — NTQ TECH: Chuyển hệ thống AI Proxy & Quản trị bản quyền sang Cloudflare Workers (100.000 lượt/ngày, không ngủ đông, không giới hạn 750 giờ) và tự động đồng bộ máy người dùng sang máy chủ mới.',
   downloadUrlWin: 'https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest',
   downloadUrlMac: 'https://github.com/ntq-tech-95/geo-sketch-ai/releases/latest',
 };

@@ -38,7 +38,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [baseUrlVal, setBaseUrlVal] = useState(baseUrl || AI_PROVIDER_PRESETS[provider].baseUrl);
   const [keysMap, setKeysMap] = useState<Partial<Record<AIProviderId, string>>>(keysByProvider);
   const [modelVal, setModelVal] = useState(model || AI_PROVIDER_PRESETS[provider].defaultModel);
-  const [serverUrlVal, setServerUrlVal] = useState(proxyUrl || 'https://geosketch-ai-proxy.onrender.com');
+  const [serverUrlVal, setServerUrlVal] = useState(proxyUrl || 'https://geosketch-ai.babebay1000.workers.dev');
   const [licenseInput, setLicenseInput] = useState(license?.key || '');
   const [activating, setActivating] = useState(false);
   const [licMsg, setLicMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -52,7 +52,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setBaseUrlVal(baseUrl || AI_PROVIDER_PRESETS[provider].baseUrl);
     setKeysMap(keysByProvider);
     setModelVal(model || AI_PROVIDER_PRESETS[provider].defaultModel);
-    setServerUrlVal(proxyUrl || 'https://geosketch-ai-proxy.onrender.com');
+    setServerUrlVal(proxyUrl || 'https://geosketch-ai.babebay1000.workers.dev');
     setLicenseInput(license?.key || '');
   }, [open, provider, baseUrl, keysByProvider, model, proxyUrl, license?.key]);
 
@@ -269,7 +269,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 type="text"
                 value={serverUrlVal}
                 onChange={(e) => setServerUrlVal(e.target.value)}
-                placeholder="URL Server bản quyền (vd: https://geosketch-ai-proxy.onrender.com)"
+                placeholder="URL Server bản quyền (vd: https://geosketch-ai.babebay1000.workers.dev)"
                 className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 outline-none focus:border-emerald-500"
               />
               <div className="flex gap-2">
