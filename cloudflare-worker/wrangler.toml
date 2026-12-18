@@ -1,6 +1,7 @@
 name = "geosketch-ai"
 main = "src/index.js"
 compatibility_date = "2025-11-01"
+keep_vars = true
 
 # Khai báo các biến bí mật trong Cloudflare Dashboard -> Workers -> Settings -> Variables and Secrets:
 # - UPSTASH_REDIS_REST_URL
