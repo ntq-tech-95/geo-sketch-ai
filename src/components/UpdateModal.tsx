@@ -2,6 +2,23 @@ import React, { useState } from 'react';
 import { ArrowUpCircle, CheckCircle2, Download, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { CURRENT_APP_VERSION, UpdateCheckResult } from '../security/updaterClient';
 
+function formatReleaseNotes(raw?: string): string {
+  if (!raw) return '';
+  return raw
+    .replace(/<\s*br\s*\/?>/gi, '\n')
+    .replace(/<\s*\/?(p|div|h[1-6]|tr|li|blockquote)\b[^>]*>/gi, '\n')
+    .replace(/<\s*\/?(td|th)\b[^>]*>/gi, '  ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 interface UpdateModalProps {
   open: boolean;
   onClose: () => void;
@@ -32,11 +49,12 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
   if (!open) return null;
 
   const isElectron = Boolean(window.geoSketchDesktop?.isElectron);
+  const cleanNotes = formatReleaseNotes(status?.releaseNotes);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-slate-700/80 bg-slate-900 p-6 shadow-2xl">
-        <div className="flex items-center justify-between">
+      <div className="flex max-h-[88vh] w-full max-w-md flex-col rounded-2xl border border-slate-700/80 bg-slate-900 p-6 shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between">
           <div className="flex items-center gap-2">
             <ArrowUpCircle className="h-5 w-5 text-sky-400" />
             <h2 className="text-base font-bold text-white">Cập nhật Phần mềm — NTQ TECH</h2>
@@ -49,7 +67,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
           </button>
         </div>
 
-        <div className="mt-4 space-y-3.5">
+        <div className="mt-4 min-h-0 flex-1 space-y-3.5 overflow-y-auto pr-1">
           <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-xs">
             <span className="text-slate-400">Phiên bản đang cài đặt:</span>
             <span className="font-mono font-bold text-sky-300">v{CURRENT_APP_VERSION}</span>
@@ -79,9 +97,9 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
                 <span>{status.message}</span>
               </div>
 
-              {status.releaseNotes && (
-                <p className="mt-2 whitespace-pre-wrap text-[11px] leading-relaxed text-slate-300">
-                  {status.releaseNotes}
+              {cleanNotes && (
+                <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-slate-950/50 p-2 text-[11px] leading-relaxed text-slate-300">
+                  {cleanNotes}
                 </p>
               )}
 
@@ -117,7 +135,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
           )}
         </div>
 
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <div className="mt-5 flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-800/80 pt-3">
           <button
             onClick={() => onCheckNow(localFeed)}
             disabled={checking}
