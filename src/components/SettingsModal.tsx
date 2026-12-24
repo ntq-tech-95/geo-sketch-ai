@@ -295,16 +295,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs font-semibold text-indigo-300">
               <div className="flex items-center gap-2">
                 <Monitor className="h-4 w-4" />
-                <span>Bảo mật mã nguồn &amp; Đóng gói đa nền tảng</span>
+                <span>Chính sách bảo mật &amp; Điều khoản sử dụng</span>
               </div>
               <span className="rounded bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">
-                Tác giả: NTQ TECH
+                © NTQ TECH
               </span>
             </div>
+            <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-slate-400">
+              <li>
+                <strong className="text-slate-300">Xử lý AI:</strong> Khi dùng tính năng đọc đề/thuyết minh AI, nội dung đề toán hoặc ảnh chụp đề sẽ được gửi tới nhà cung cấp AI đã chọn (hoặc NTQ AI Proxy). Vui lòng không gửi ảnh chứa thông tin cá nhân nhạy cảm (CCCD, hồ sơ học sinh).
+              </li>
+              <li>
+                <strong className="text-slate-300">Dữ liệu bản quyền:</strong> Kích hoạt key chỉ gửi mã khóa và mã định danh máy ẩn danh để xác thực số thiết bị hợp lệ theo Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15.
+              </li>
+              <li>
+                <strong className="text-slate-300">Sở hữu trí tuệ:</strong> Phần mềm thuộc bản quyền NTQ TECH; API Key cá nhân được lưu cục bộ trên máy của bạn.
+              </li>
+            </ul>
           </div>
         </div>
 
